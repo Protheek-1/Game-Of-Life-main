@@ -11,9 +11,15 @@ alive_colour = (255, 255, 255)
 dying_colour = (190, 190, 190)
 cell_size = 1280/grid_w
 
-
-board = np.zeros((grid_w, grid_h), dtype=int) # sets up the balck array for the board, so just dead cells to start
-print(board)
+def update_board(board): 
+    neighbours = (np.roll(board, 1, axis=0) 
+                + np.roll(board, -1, axis=0)
+                + np.roll(board, 1, axis=1) 
+                + np.roll(board, -1, axis=1)
+                + np.roll(np.roll(board, 1, axis=0), 1, axis=1) + np.roll(np.roll(board, -1, axis=0), 1, axis=1)
+                + np.roll(np.roll(board, 1, axis=0), -1, axis=1) + np.roll(np.roll(board, -1, axis=0), -1, axis=1)
+                )
+    
 
 def main():
     pygame.init() # setup pygame
@@ -22,14 +28,18 @@ def main():
     running = True
     clock = pygame.time.Clock()
     erase_icon = pygame.transform.invert(pygame.transform.scale_by(pygame.image.load("eraser.png").convert_alpha(), 0.05))
+    board = np.zeros((grid_w, grid_h), dtype=int) # sets up a black array for the board, so just dead cells to start
 
     while running:
-        pygame.mouse.set_visible(True)
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
                 return
-            
+
+        left_click, _, right_click = pygame.mouse.get_pressed()
+        is_erasing = right_click and not left_click
+        pygame.mouse.set_visible( not is_erasing)
+
         screen.fill(bg_colour) # setup grid
         for i in range(grid_w):
             pygame.draw.line(screen, grid_colour, (i * cell_size, 0), (i * cell_size, 720))
@@ -45,18 +55,20 @@ def main():
                     board[gx, gy] = 1
         elif pygame.mouse.get_pressed()[2]: 
             mx, my = pygame.mouse.get_pos()
-            screen.blit(erase_icon, (mx - 16, my - 16))
             gx = int(mx // cell_size)
             gy = int(my // cell_size)
             if 0 <= gx < grid_w and 0 <= gy < grid_h:
                 if board[gx, gy] == 1:
                     board[gx, gy] = 0
             pygame.mouse.set_visible(False)
-            
+
         for gx, gy in np.argwhere(board == 1): # search for alive cells and draw them
             pygame.draw.rect(screen, alive_colour, (gx * cell_size + 1, gy * cell_size + 1, cell_size - 1, cell_size - 1))
 
-       
+        if is_erasing:
+            mx, my = pygame.mouse.get_pos()
+            screen.blit(erase_icon, (mx-12, my-16))
+
         pygame.display.update()
         clock.tick(120) # 120 fps
 
