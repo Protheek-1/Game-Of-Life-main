@@ -38,14 +38,22 @@ def main():
             gx = int(mx // cell_size)
             gy = int(my // cell_size)
             if 0 <= gx < grid_w and 0 <= gy < grid_h:
-                board[gx, gy] = 1
+                if board[gx, gy] == 0: 
+                    board[gx, gy] = 1
+        elif pygame.mouse.get_pressed()[2]: 
+            mx, my = pygame.mouse.get_pos()
+            gx = int(mx // cell_size)
+            gy = int(my // cell_size)
+            if 0 <= gx < grid_w and 0 <= gy < grid_h:
+                if board[gx, gy] == 1:
+                    board[gx, gy] = 0
 
         for gx, gy in np.argwhere(board == 1): # search for alive cells and draw them
             pygame.draw.rect(screen, alive_colour, (gx * cell_size + 1, gy * cell_size + 1, cell_size - 1, cell_size - 1))
 
        
         pygame.display.update()
-        clock.tick(60) # 60 fps
+        clock.tick(120) # 120 fps
 
 if __name__ == "__main__":
     main()
