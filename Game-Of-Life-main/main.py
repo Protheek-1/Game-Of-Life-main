@@ -11,6 +11,7 @@ alive_colour = (255, 255, 255)
 dying_colour = (190, 190, 190)
 cell_size = 1280/grid_w
 
+
 board = np.zeros((grid_w, grid_h), dtype=int) # sets up the balck array for the board, so just dead cells to start
 print(board)
 
@@ -20,8 +21,10 @@ def main():
     pygame.display.set_caption("Game of Life")
     running = True
     clock = pygame.time.Clock()
+    erase_icon = pygame.transform.invert(pygame.transform.scale_by(pygame.image.load("eraser.png").convert_alpha(), 0.05))
 
     while running:
+        pygame.mouse.set_visible(True)
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
@@ -42,12 +45,14 @@ def main():
                     board[gx, gy] = 1
         elif pygame.mouse.get_pressed()[2]: 
             mx, my = pygame.mouse.get_pos()
+            screen.blit(erase_icon, (mx - 16, my - 16))
             gx = int(mx // cell_size)
             gy = int(my // cell_size)
             if 0 <= gx < grid_w and 0 <= gy < grid_h:
                 if board[gx, gy] == 1:
                     board[gx, gy] = 0
-
+            pygame.mouse.set_visible(False)
+            
         for gx, gy in np.argwhere(board == 1): # search for alive cells and draw them
             pygame.draw.rect(screen, alive_colour, (gx * cell_size + 1, gy * cell_size + 1, cell_size - 1, cell_size - 1))
 
