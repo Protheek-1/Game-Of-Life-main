@@ -11,7 +11,7 @@ alive_colour = (255, 255, 255)
 dying_colour = (190, 190, 190)
 cell_size = 1280/grid_w
 
-board = np.zeros((grid_w, grid_h), dtype=int)
+board = np.zeros((grid_w, grid_h), dtype=int) # sets up the balck array for the board, so just dead cells to start
 print(board)
 
 def main():
@@ -39,10 +39,13 @@ def main():
             gy = int(my // cell_size)
             if 0 <= gx < grid_w and 0 <= gy < grid_h:
                 board[gx, gy] = 1
-       
+
+        for gx, gy in np.argwhere(board == 1): # search for alive cells and draw them
+            pygame.draw.rect(screen, alive_colour, (gx * cell_size + 1, gy * cell_size + 1, cell_size - 1, cell_size - 1))
+
        
         pygame.display.update()
-        clock.tick(10) # 10 fps
+        clock.tick(60) # 60 fps
 
 if __name__ == "__main__":
     main()
