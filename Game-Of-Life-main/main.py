@@ -3,13 +3,16 @@ import pygame
 import time
 import os
 #vars
-grid_w = 64
-grid_h = 36
+view_w = 64
+view_h = 36
+grid_w = view_w * 3
+grid_h = view_h * 3
 bg_colour = (10, 10, 10)
 grid_colour = (60, 60, 60)
 alive_colour = (255, 255, 255)
 dying_colour = alive_colour - np.array([55, 55, 55]) 
-cell_size = 1280/grid_w
+cell_size = 1280/view_w
+
 
 def update_board(board):
     alive_grid = (board == 1).astype(int) 
@@ -31,6 +34,16 @@ def update_board(board):
 
     return next_board
 
+def clamp_cam(cam_x, cam_y, zoom):
+    min_zoom = 1280/(grid_w * cell_size)
+    zoom = max(min_zoom, min(4.0, zoom))
+    current_cell_size = cell_size * zoom
+    board_pixel_width = grid_w * current_cell_size
+    board_pixel_height = grid_h * current_cell_size
+    cam_x = min(0, max(1280 - board_pixel_width, cam_x))
+    cam_y = min(0, max(720 - board_pixel_height, cam_y))
+    return cam_x, cam_y, zoom
+
 def main():
     pygame.init() # setup pygame
     screen = pygame.display.set_mode((1280, 720)) 
@@ -38,12 +51,15 @@ def main():
     running = True
     clock = pygame.time.Clock()
     erase_icon = pygame.transform.invert(pygame.transform.scale_by(pygame.image.load("eraser.png").convert_alpha(), 0.05))
+    board = np.zeros((grid_w, grid_h), dtype=int)
     if os.path.exists("title.npy"):
-        board = np.roll(np.load("title.npy"), -1, axis=1)
-    else:
-        board = np.zeros((grid_w, grid_h), dtype=int)
+        title_data = np.roll(np.load("title.npy"), -1, axis=1)
+        board[view_w : view_w * 2, view_h : view_h * 2] = title_data
 
     paused = True
+    zoom = 1.0
+    cam_x = -view_w * cell_size
+    cam_y = -view_h * cell_size
 
     while running:
         for event in pygame.event.get():
@@ -56,45 +72,68 @@ def main():
                 elif event.key == pygame.K_r: 
                     board.fill(0)
                     paused = True
-                elif event.key == pygame.K_n  or event.key == pygame.K_RIGHT and paused:
+                    cam_x = -view_w * cell_size
+                    cam_y = -view_h * cell_size
+                    zoom = 1.0
+                    zoom_factor = 1.0
+
+                elif (event.key == pygame.K_n  or event.key == pygame.K_RIGHT) and paused:
                     board = update_board(board)
                 elif event.key == pygame.K_s:
                     board = np.random.choice([0, 1], size=(grid_w, grid_h), p=[0.8, 0.2])
                 elif event.key == pygame.K_p:
                     np.save("board.npy", board)
+            if event.type == pygame.MOUSEWHEEL:
+                mx, my = pygame.mouse.get_pos()
+                old_cell_size = cell_size * zoom 
+                world_x = (mx - cam_x) / old_cell_size
+                world_y = (my - cam_y) / old_cell_size
+                zoom_factor = 1.15 if event.y > 0 else (1/1.15)
+                zoom = max(1/3, min(4.0, zoom * zoom_factor))
+                new_cell_size = cell_size * zoom
+                cam_x = mx - world_x * new_cell_size
+                cam_y = my - world_y * new_cell_size
                 
-            
 
-        left_click, _, right_click = pygame.mouse.get_pressed()
+        left_click, middle_click, right_click = pygame.mouse.get_pressed()
+        dx, dy = pygame.mouse.get_rel()
+        if middle_click :
+            cam_x += dx
+            cam_y += dy
+        cam_x, cam_y, zoom = clamp_cam(cam_x, cam_y, zoom)
+        current_cell_size = cell_size * zoom
         is_erasing = right_click and not left_click
         pygame.mouse.set_visible( not is_erasing)
 
-        screen.fill(bg_colour) # setup grid
-        for i in range(grid_w):
-            pygame.draw.line(screen, grid_colour, (i * cell_size, 0), (i * cell_size, 720))
-        for i in range(grid_h):
-            pygame.draw.line(screen, grid_colour, (0, i * cell_size), (1280, i * cell_size))
+        screen.fill(bg_colour) # setup grid#
 
-        if pygame.mouse.get_pressed()[0]: # mouse click detection and where it happens
+        if current_cell_size >= 6:
+            start_x = cam_x % current_cell_size
+            start_y = cam_y % current_cell_size
+            x = start_x
+            while x < 1280:
+                pygame.draw.line(screen, grid_colour, (x, 0), (x, 720))
+                x += current_cell_size
+            y = start_y
+            while y < 720:
+                pygame.draw.line(screen, grid_colour, (0, y), (1280, y))
+                y += current_cell_size
+
+        if left_click or right_click: # mouse click detection and where it happens
             mx, my = pygame.mouse.get_pos()
-            gx = int(mx // cell_size)
-            gy = int(my // cell_size)
+            gx = int((mx - cam_x) // current_cell_size)
+            gy = int((my - cam_y) // current_cell_size)
             if 0 <= gx < grid_w and 0 <= gy < grid_h:
-                if board[gx, gy] != 1: 
+                if left_click and board[gx, gy] != 1: 
                     board[gx, gy] = 1
-        elif pygame.mouse.get_pressed()[2]:  # same for erasing  
-            mx, my = pygame.mouse.get_pos()
-            gx = int(mx // cell_size)
-            gy = int(my // cell_size)
-            if 0 <= gx < grid_w and 0 <= gy < grid_h:
-                if board[gx, gy] == 1:
+                elif right_click and board[gx, gy] != 0:
                     board[gx, gy] = 0
-            pygame.mouse.set_visible(False)
+
 
         for gx, gy in np.argwhere(board == 1): # search for alive cells and draw them
-            pygame.draw.rect(screen, alive_colour, (gx * cell_size + 1, gy * cell_size + 1, cell_size - 1, cell_size - 1))
+            pygame.draw.rect(screen, alive_colour, (gx * current_cell_size + cam_x + 1, gy * current_cell_size + cam_y + 1, current_cell_size - 1, current_cell_size - 1))
         for gx, gy in np.argwhere(board == 2): # searches for dying cells and draws them
-            pygame.draw.rect(screen, dying_colour, (gx * cell_size + 1, gy * cell_size + 1, cell_size - 1, cell_size - 1))
+            pygame.draw.rect(screen, dying_colour, (gx * current_cell_size + cam_x + 1, gy * current_cell_size + cam_y + 1, current_cell_size - 1, current_cell_size - 1))
 
         if is_erasing: # icon draws
             mx, my = pygame.mouse.get_pos()
@@ -105,10 +144,12 @@ def main():
             clock.tick(10)
         if paused:
             clock.tick(120) # 120 fps so smooth whilst drawing  
-            pygame.draw.rect(screen, (dying_colour), (20, 20, 5, 18))
+            pygame.draw.rect(screen, (dying_colour), (20, 20, 5, 18)) # pause and unpaused symbols
             pygame.draw.rect(screen, (dying_colour), (30, 20, 5, 18))
         else:
             pygame.draw.polygon(screen, (dying_colour), [(20, 20), (20, 38), (36, 29)])
+
+        pygame.draw.rect(screen, (100, 100, 100), (cam_x, cam_y, grid_w * current_cell_size, grid_h * current_cell_size), 1)
 
         pygame.display.update()
         
