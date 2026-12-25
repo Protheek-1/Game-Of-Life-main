@@ -50,6 +50,7 @@ def main():
     pygame.display.set_caption("Game of Life")
     running = True
     clock = pygame.time.Clock()
+    menu_hitbox = pygame.Rect(1236, 15, 32, 25)
 
     erase_icon = pygame.transform.invert(pygame.transform.scale_by(pygame.image.load("eraser.png").convert_alpha(), 0.05))
     board = np.zeros((grid_w, grid_h), dtype=int)
@@ -63,6 +64,7 @@ def main():
     cam_y = -view_h * cell_size
     sim_timer = 0
     sim_delay = 12
+    menu_open = False
 
     while running:
         for event in pygame.event.get():
@@ -80,7 +82,7 @@ def main():
                     zoom = 1.0
                     zoom_factor = 1.0
 
-                elif (event.key == pygame.K_n  or event.key == pygame.K_RIGHT) and paused:
+                elif (event.key == pygame.K_n  or event.key == pygame.K_RIGHT) and paused and not menu_open:
                     board = update_board(board)
                 elif event.key == pygame.K_s:
                     board = np.random.choice([0, 1], size=(grid_w, grid_h), p=[0.8, 0.2])
@@ -96,6 +98,9 @@ def main():
                 new_cell_size = cell_size * zoom
                 cam_x = mx - world_x * new_cell_size
                 cam_y = my - world_y * new_cell_size
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                if event.button == 1 and menu_hitbox.collidepoint(event.pos):
+                    menu_open = not menu_open
                 
 
         left_click, middle_click, right_click = pygame.mouse.get_pressed()
@@ -122,7 +127,7 @@ def main():
                 pygame.draw.line(screen, grid_colour, (0, y), (1280, y))
                 y += current_cell_size
 
-        if left_click or right_click: # mouse click detection and where it happens
+        if (left_click or right_click) and not menu_open and not menu_hitbox.collidepoint(pygame.mouse.get_pos()): # mouse click detection and where it happens
             mx, my = pygame.mouse.get_pos()
             gx = int((mx - cam_x) // current_cell_size)
             gy = int((my - cam_y) // current_cell_size)
@@ -153,7 +158,19 @@ def main():
             pygame.draw.rect(screen, (dying_colour), (30, 20, 5, 18))
        
         pygame.draw.rect(screen, (100, 100, 100), (cam_x, cam_y, grid_w * current_cell_size, grid_h * current_cell_size), 1)
-        
+
+        bar = pygame.Rect(1240, 19, 24, 5)
+        pygame.draw.rect(screen, (dying_colour), bar)
+        pygame.draw.rect(screen, (dying_colour), bar.move(0, 12))
+
+        if menu_open:
+            paused = True
+            menu_bg_surf = pygame.Surface((1280, 720), pygame.SRCALPHA)
+            pygame.draw.rect(menu_bg_surf, (20,20,20,180), (0,0,1280,720))
+            screen.blit(menu_bg_surf, (0,0))
+
+
+
         clock.tick(120) # 120 fps so smooth whilst drawing
         pygame.display.update()
         
