@@ -13,19 +13,19 @@ cell_size = 1280/grid_w
 
 def update_board(board):
     alive_grid = (board == 1).astype(int) 
-    neighbours = (np.roll(alive_grid, 1, axis=0) 
+    neighbours = (np.roll(alive_grid, 1, axis=0) # rolls inwards from all directions and adds to fin total #no neighbours
                 + np.roll(alive_grid, -1, axis=0)
                 + np.roll(alive_grid, 1, axis=1) 
                 + np.roll(alive_grid, -1, axis=1)
                 + np.roll(np.roll(alive_grid, 1, axis=0), 1, axis=1) + np.roll(np.roll(alive_grid, -1, axis=0), 1, axis=1)
                 + np.roll(np.roll(alive_grid, 1, axis=0), -1, axis=1) + np.roll(np.roll(alive_grid, -1, axis=0), -1, axis=1)
                 )
-    birth = (neighbours == 3) & (alive_grid == 0)
+    birth = (neighbours == 3) & (alive_grid == 0) # actual rules of conways gol
     survive = (alive_grid == 1) & ((neighbours == 2) | (neighbours == 3))
     alive = birth | survive
     dying = (alive_grid == 1) & ((neighbours < 2) | (neighbours > 3))
 
-    next_board = np.zeros_like(board)
+    next_board = np.zeros_like(board) # adding all values to next frame   
     next_board[alive] = 1
     next_board[dying] = 2
 
@@ -41,13 +41,12 @@ def main():
     board = np.zeros((grid_w, grid_h), dtype=int) # sets up a black array for the board, so just dead cells to start
     paused = True
 
-
     while running:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
                 return
-            if event.type == pygame.KEYDOWN:
+            if event.type == pygame.KEYDOWN: # pauses simulation  
                 if event.key == pygame.K_SPACE:
                     paused = not paused
             
@@ -69,7 +68,7 @@ def main():
             if 0 <= gx < grid_w and 0 <= gy < grid_h:
                 if board[gx, gy] != 1: 
                     board[gx, gy] = 1
-        elif pygame.mouse.get_pressed()[2]: 
+        elif pygame.mouse.get_pressed()[2]:  # same for erasing  
             mx, my = pygame.mouse.get_pos()
             gx = int(mx // cell_size)
             gy = int(my // cell_size)
@@ -80,10 +79,10 @@ def main():
 
         for gx, gy in np.argwhere(board == 1): # search for alive cells and draw them
             pygame.draw.rect(screen, alive_colour, (gx * cell_size + 1, gy * cell_size + 1, cell_size - 1, cell_size - 1))
-        for gx, gy in np.argwhere(board == 2): # search for dying cells and draw them
+        for gx, gy in np.argwhere(board == 2): # searches for dying cells and draws them
             pygame.draw.rect(screen, dying_colour, (gx * cell_size + 1, gy * cell_size + 1, cell_size - 1, cell_size - 1))
 
-        if is_erasing:
+        if is_erasing: # icon draws
             mx, my = pygame.mouse.get_pos()
             screen.blit(erase_icon, (mx-12, my-16))
 
@@ -91,10 +90,9 @@ def main():
             board = update_board(board) # updates the board after every frame  
             clock.tick(10)
         if paused:
-            clock.tick(120) # 120 fps
+            clock.tick(120) # 120 fps so smooth whilst drawing  
 
         pygame.display.update()
         
-
 if __name__ == "__main__":
     main()
