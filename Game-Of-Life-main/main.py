@@ -50,6 +50,7 @@ def main():
     pygame.display.set_caption("Game of Life")
     running = True
     clock = pygame.time.Clock()
+
     erase_icon = pygame.transform.invert(pygame.transform.scale_by(pygame.image.load("eraser.png").convert_alpha(), 0.05))
     board = np.zeros((grid_w, grid_h), dtype=int)
     if os.path.exists("title.npy"):
@@ -60,6 +61,8 @@ def main():
     zoom = 1.0
     cam_x = -view_w * cell_size
     cam_y = -view_h * cell_size
+    sim_timer = 0
+    sim_delay = 12
 
     while running:
         for event in pygame.event.get():
@@ -140,17 +143,18 @@ def main():
             screen.blit(erase_icon, (mx-12, my-16))
 
         if not paused:
-            board = update_board(board) # updates the board after every frame  
-            clock.tick(10)
-        if paused:
-            clock.tick(120) # 120 fps so smooth whilst drawing  
+            sim_timer += 1
+            if sim_timer >= sim_delay:
+                board = update_board(board)
+                sim_timer = 0
+            pygame.draw.polygon(screen, (dying_colour), [(20, 20), (20, 38), (36, 29)])
+        else:  
             pygame.draw.rect(screen, (dying_colour), (20, 20, 5, 18)) # pause and unpaused symbols
             pygame.draw.rect(screen, (dying_colour), (30, 20, 5, 18))
-        else:
-            pygame.draw.polygon(screen, (dying_colour), [(20, 20), (20, 38), (36, 29)])
-
+       
         pygame.draw.rect(screen, (100, 100, 100), (cam_x, cam_y, grid_w * current_cell_size, grid_h * current_cell_size), 1)
-
+        
+        clock.tick(120) # 120 fps so smooth whilst drawing
         pygame.display.update()
         
 if __name__ == "__main__":
