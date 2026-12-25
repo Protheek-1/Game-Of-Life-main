@@ -8,7 +8,7 @@ grid_h = 36
 bg_colour = (10, 10, 10)
 grid_colour = (60, 60, 60)
 alive_colour = (255, 255, 255)
-dying_colour = (190, 190, 190)
+dying_colour = alive_colour - np.array([55, 55, 55]) 
 cell_size = 1280/grid_w
 
 def update_board(board):
@@ -49,6 +49,11 @@ def main():
             if event.type == pygame.KEYDOWN: # pauses simulation  
                 if event.key == pygame.K_SPACE:
                     paused = not paused
+                elif event.key == pygame.K_r: 
+                    board.fill(0)
+                    paused = True
+                elif event.key == pygame.K_n  or event.key == pygame.K_RIGHT and paused:
+                    board = update_board(board)
             
 
         left_click, _, right_click = pygame.mouse.get_pressed()
