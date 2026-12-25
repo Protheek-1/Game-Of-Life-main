@@ -3,31 +3,46 @@ import pygame
 import time
 
 #vars
-grid_w = 96
-grid_h = 54
+grid_w = 64
+grid_h = 36
 bg_colour = (10, 10, 10)
-grid_colour = (40, 40, 40)
+grid_colour = (60, 60, 60)
 alive_colour = (255, 255, 255)
 dying_colour = (190, 190, 190)
+cell_size = 1280/grid_w
 
+board = np.zeros((grid_w, grid_h), dtype=int)
+print(board)
 
 def main():
-    pygame.init()
+    pygame.init() # setup pygame
     screen = pygame.display.set_mode((1280, 720)) 
     pygame.display.set_caption("Game of Life")
     running = True
+    clock = pygame.time.Clock()
+
     while running:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
                 return
             
-        screen.fill(bg_colour)
+        screen.fill(bg_colour) # setup grid
+        for i in range(grid_w):
+            pygame.draw.line(screen, grid_colour, (i * cell_size, 0), (i * cell_size, 720))
+        for i in range(grid_h):
+            pygame.draw.line(screen, grid_colour, (0, i * cell_size), (1280, i * cell_size))
+
+        if pygame.mouse.get_pressed()[0]: # mouse click detection and where it happens
+            mx, my = pygame.mouse.get_pos()
+            gx = int(mx // cell_size)
+            gy = int(my // cell_size)
+            if 0 <= gx < grid_w and 0 <= gy < grid_h:
+                board[gx, gy] = 1
+       
+       
         pygame.display.update()
-        time.sleep(0.1)
+        clock.tick(10) # 10 fps
 
 if __name__ == "__main__":
     main()
-
-board = np.zeros((grid_w, grid_h), dtype=int)
-print(board)
