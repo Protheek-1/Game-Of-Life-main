@@ -1,7 +1,7 @@
 import numpy as np
 import pygame
 import time
-
+import os
 #vars
 grid_w = 64
 grid_h = 36
@@ -38,7 +38,11 @@ def main():
     running = True
     clock = pygame.time.Clock()
     erase_icon = pygame.transform.invert(pygame.transform.scale_by(pygame.image.load("eraser.png").convert_alpha(), 0.05))
-    board = np.zeros((grid_w, grid_h), dtype=int) # sets up a black array for the board, so just dead cells to start
+    if os.path.exists("title.npy"):
+        board = np.roll(np.load("title.npy"), -1, axis=1)
+    else:
+        board = np.zeros((grid_w, grid_h), dtype=int)
+
     paused = True
 
     while running:
@@ -54,6 +58,11 @@ def main():
                     paused = True
                 elif event.key == pygame.K_n  or event.key == pygame.K_RIGHT and paused:
                     board = update_board(board)
+                elif event.key == pygame.K_s:
+                    board = np.random.choice([0, 1], size=(grid_w, grid_h), p=[0.8, 0.2])
+                elif event.key == pygame.K_p:
+                    np.save("board.npy", board)
+                
             
 
         left_click, _, right_click = pygame.mouse.get_pressed()
@@ -96,6 +105,10 @@ def main():
             clock.tick(10)
         if paused:
             clock.tick(120) # 120 fps so smooth whilst drawing  
+            pygame.draw.rect(screen, (dying_colour), (20, 20, 5, 18))
+            pygame.draw.rect(screen, (dying_colour), (30, 20, 5, 18))
+        else:
+            pygame.draw.polygon(screen, (dying_colour), [(20, 20), (20, 38), (36, 29)])
 
         pygame.display.update()
         
