@@ -51,9 +51,11 @@ def main():
     running = True
     clock = pygame.time.Clock()
     menu_hitbox = pygame.Rect(1236, 15, 32, 25)
-
+    menu_bg_surf = pygame.Surface((1280, 720), pygame.SRCALPHA)
     erase_icon = pygame.transform.invert(pygame.transform.scale_by(pygame.image.load("eraser.png").convert_alpha(), 0.05))
     board = np.zeros((grid_w, grid_h), dtype=int)
+    title_font = pygame.font.Font("Pixel.ttf", 84)
+    desc_font = pygame.font.Font("Pixel.ttf", 24)
     if os.path.exists("title.npy"):
         title_data = np.roll(np.load("title.npy"), -1, axis=1)
         board[view_w : view_w * 2, view_h : view_h * 2] = title_data
@@ -84,11 +86,11 @@ def main():
 
                 elif (event.key == pygame.K_n  or event.key == pygame.K_RIGHT) and paused and not menu_open:
                     board = update_board(board)
-                elif event.key == pygame.K_s:
+                elif event.key == pygame.K_s and not menu_open:
                     board = np.random.choice([0, 1], size=(grid_w, grid_h), p=[0.8, 0.2])
                 elif event.key == pygame.K_p:
                     np.save("board.npy", board)
-            if event.type == pygame.MOUSEWHEEL:
+            if event.type == pygame.MOUSEWHEEL and not menu_open:
                 mx, my = pygame.mouse.get_pos()
                 old_cell_size = cell_size * zoom 
                 world_x = (mx - cam_x) / old_cell_size
@@ -105,13 +107,14 @@ def main():
 
         left_click, middle_click, right_click = pygame.mouse.get_pressed()
         dx, dy = pygame.mouse.get_rel()
-        if middle_click :
+        if middle_click and not menu_open :
             cam_x += dx
             cam_y += dy
         cam_x, cam_y, zoom = clamp_cam(cam_x, cam_y, zoom)
         current_cell_size = cell_size * zoom
         is_erasing = right_click and not left_click
-        pygame.mouse.set_visible( not is_erasing)
+        if not menu_open:
+            pygame.mouse.set_visible( not is_erasing)
 
         screen.fill(bg_colour) # setup grid#
 
@@ -143,7 +146,7 @@ def main():
         for gx, gy in np.argwhere(board == 2): # searches for dying cells and draws them
             pygame.draw.rect(screen, dying_colour, (gx * current_cell_size + cam_x + 1, gy * current_cell_size + cam_y + 1, current_cell_size - 1, current_cell_size - 1))
 
-        if is_erasing: # icon draws
+        if is_erasing and not menu_open: # icon draws
             mx, my = pygame.mouse.get_pos()
             screen.blit(erase_icon, (mx-12, my-16))
 
@@ -160,14 +163,17 @@ def main():
         pygame.draw.rect(screen, (100, 100, 100), (cam_x, cam_y, grid_w * current_cell_size, grid_h * current_cell_size), 1)
 
         bar = pygame.Rect(1240, 19, 24, 5)
-        pygame.draw.rect(screen, (dying_colour), bar)
-        pygame.draw.rect(screen, (dying_colour), bar.move(0, 12))
+        pygame.draw.rect(screen, (dying_colour if not menu_hitbox.collidepoint(pygame.mouse.get_pos()) else (255,255,255)), bar)
+        pygame.draw.rect(screen, (dying_colour if not menu_hitbox.collidepoint(pygame.mouse.get_pos()) else (255,255,255)), bar.move(0, 12))
 
         if menu_open:
             paused = True
-            menu_bg_surf = pygame.Surface((1280, 720), pygame.SRCALPHA)
-            pygame.draw.rect(menu_bg_surf, (20,20,20,180), (0,0,1280,720))
+            pygame.draw.rect(menu_bg_surf, (20,20,20,240), (0,0,1280,720))
             screen.blit(menu_bg_surf, (0,0))
+            pygame.draw.rect(screen, (dying_colour if not menu_hitbox.collidepoint(pygame.mouse.get_pos()) else (255,255,255)), bar)
+            pygame.draw.rect(screen, (dying_colour if not menu_hitbox.collidepoint(pygame.mouse.get_pos()) else (255,255,255)), bar.move(0, 12))
+            title_surf = title_font.render("MENU", True, (255, 255, 255))
+            screen.blit(title_surf, (640 - title_surf.get_width() // 2, 60))
 
 
 
