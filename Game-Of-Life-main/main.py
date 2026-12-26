@@ -13,7 +13,6 @@ alive_colour = (255, 255, 255)
 dying_colour = alive_colour - np.array([55, 55, 55]) 
 cell_size = 1280/view_w
 
-
 def update_board(board):
     alive_grid = (board == 1).astype(int) 
     neighbours = (np.roll(alive_grid, 1, axis=0) # rolls inwards from all directions and adds to fin total #no neighbours
@@ -56,6 +55,18 @@ def main():
     board = np.zeros((grid_w, grid_h), dtype=int)
     title_font = pygame.font.Font("Pixel.ttf", 84)
     desc_font = pygame.font.Font("Pixel.ttf", 24)
+    controls = [
+        ("SPACE", "Play / Pause"),
+        ("R", "Reset Board"),
+        ("N / R-Arrow", "Next Frame (Paused)"),
+        ("S", "Random Board"),
+        ("P", "Save Board"),
+        ("Mouse Wheel", "Zoom In / Out"),
+        ("L-Click", "Draw Cells"),
+        ("R-Click", "Erase Cells"),
+        ("M-Drag", "Pan Camera"),
+    ]
+
     if os.path.exists("title.npy"):
         title_data = np.roll(np.load("title.npy"), -1, axis=1)
         board[view_w : view_w * 2, view_h : view_h * 2] = title_data
@@ -175,7 +186,14 @@ def main():
             title_surf = title_font.render("MENU", True, (255, 255, 255))
             screen.blit(title_surf, (640 - title_surf.get_width() // 2, 60))
 
-
+            start_y = 180
+            row_spacing = 36
+            for index, (key_label, action_label) in enumerate(controls):
+                y = start_y + index * row_spacing
+                key_surf = desc_font.render(key_label, True, alive_colour)
+                action_surf = desc_font.render(action_label, True, dying_colour)
+                screen.blit(key_surf, (580 - key_surf.get_width(), y))
+                screen.blit(action_surf, (640, y))
 
         clock.tick(120) # 120 fps so smooth whilst drawing
         pygame.display.update()
