@@ -55,6 +55,7 @@ def main():
     board = np.zeros((grid_w, grid_h), dtype=int)
     title_font = pygame.font.Font("Pixel.ttf", 84)
     desc_font = pygame.font.Font("Pixel.ttf", 24)
+    hud_font = pygame.font.Font("Pixel.ttf", 24)
     controls = [
         ("SPACE", "Play / Pause"),
         ("R", "Reset Board"),
@@ -65,8 +66,11 @@ def main():
         ("L-Click", "Draw Cells"),
         ("R-Click", "Erase Cells"),
         ("M-Drag", "Pan Camera"),
+        ("T", "Title Screen")
     ]
     colour_palette = np.array([bg_colour, alive_colour, dying_colour], dtype=np.uint8)
+    SPEED_LEVELS = [0.25, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0]
+    speed_index = 2
 
     if os.path.exists("title.npy"):
         title_data = np.roll(np.load("title.npy"), -1, axis=1)
@@ -95,6 +99,23 @@ def main():
                     cam_y = -view_h * cell_size
                     zoom = 1.0
                     zoom_factor = 1.0
+                    speed_index = 2
+                    sim_delay = 12
+                    sim_timer = 0
+                    menu_open = False
+                elif event.key == pygame.K_t:
+                    if os.path.exists("title.npy"):
+                            title_data = np.roll(np.load("title.npy"), -1, axis=1)
+                            board[view_w : view_w * 2, view_h : view_h * 2] = title_data
+                    paused = True
+                    cam_x = -view_w * cell_size
+                    cam_y = -view_h * cell_size
+                    zoom = 1.0
+                    zoom_factor = 1.0
+                    speed_index = 2
+                    sim_delay = 12
+                    sim_timer = 0
+                    menu_open = False
 
                 elif (event.key == pygame.K_n  or event.key == pygame.K_RIGHT) and paused and not menu_open:
                     board = update_board(board)
@@ -102,6 +123,15 @@ def main():
                     board = np.random.choice([0, 1], size=(grid_w, grid_h), p=[0.8, 0.2])
                 elif event.key == pygame.K_p:
                     np.save("board.npy", board)
+                elif event.key == pygame.K_DOWN:
+                    speed_index = max(0, speed_index - 1)
+                    sim_delay = max(1, round(12 / SPEED_LEVELS[speed_index]))
+                    sim_timer = 0
+                elif event.key == pygame.K_UP:
+                    speed_index = min(len(SPEED_LEVELS) - 1, speed_index + 1)
+                    sim_delay = max(1, round(12 / SPEED_LEVELS[speed_index]))
+                    sim_timer = 0
+
             if event.type == pygame.MOUSEWHEEL and not menu_open:
                 mx, my = pygame.mouse.get_pos()
                 old_cell_size = cell_size * zoom 
@@ -115,7 +145,6 @@ def main():
             if event.type == pygame.MOUSEBUTTONDOWN:
                 if event.button == 1 and menu_hitbox.collidepoint(event.pos):
                     menu_open = not menu_open
-                
 
         left_click, middle_click, right_click = pygame.mouse.get_pressed()
         dx, dy = pygame.mouse.get_rel()
@@ -129,33 +158,31 @@ def main():
             pygame.mouse.set_visible( not is_erasing)
 
         screen.fill(bg_colour) # setup grid#
-
         
         start_gx = max(0, int(-cam_x // current_cell_size))
         start_gy = max(0, int(-cam_y // current_cell_size))
         end_gx = min(grid_w, int((-cam_x + 1280) // current_cell_size) + 2)
         end_gy = min(grid_h, int((-cam_y + 720) // current_cell_size) + 2)
 
+        left_px = round(start_gx * current_cell_size + cam_x)
+        top_px = round(start_gy * current_cell_size + cam_y)
+        right_px = round(end_gx * current_cell_size + cam_x)
+        bottom_px = round(end_gy * current_cell_size + cam_y)
 
         visible_board = board[start_gx:end_gx, start_gy:end_gy]
         rgb_grid = colour_palette[visible_board]
         board_surf = pygame.surfarray.make_surface(rgb_grid)
-        scaled_w = int(visible_board.shape[0] * current_cell_size)
-        scaled_h = int(visible_board.shape[1] * current_cell_size)
-        scaled_surf = pygame.transform.scale(board_surf, (scaled_w, scaled_h))
-        screen.blit(scaled_surf, (start_gx * current_cell_size + cam_x, start_gy * current_cell_size + cam_y))
+
+        scaled_surf = pygame.transform.scale(board_surf, (right_px - left_px, bottom_px - top_px))
+        screen.blit(scaled_surf, (left_px, top_px))
 
         if current_cell_size >= 6:
-            start_x = cam_x % current_cell_size
-            start_y = cam_y % current_cell_size
-            x = start_x
-            while x < 1280:
+            for gx in range(start_gx, end_gx + 1):
+                x = round(gx * current_cell_size + cam_x)
                 pygame.draw.line(screen, grid_colour, (x, 0), (x, 720))
-                x += current_cell_size
-            y = start_y
-            while y < 720:
+            for gy in range(start_gy, end_gy + 1):
+                y = round(gy * current_cell_size + cam_y)
                 pygame.draw.line(screen, grid_colour, (0, y), (1280, y))
-                y += current_cell_size
 
         if (left_click or right_click) and not menu_open and not menu_hitbox.collidepoint(pygame.mouse.get_pos()): # mouse click detection and where it happens
             mx, my = pygame.mouse.get_pos()
@@ -166,7 +193,6 @@ def main():
                     board[gx, gy] = 1
                 elif right_click and board[gx, gy] != 0:
                     board[gx, gy] = 0
-
 
         if is_erasing and not menu_open: # icon draws
             mx, my = pygame.mouse.get_pos()
@@ -181,6 +207,9 @@ def main():
         else:  
             pygame.draw.rect(screen, (dying_colour), (20, 20, 5, 18)) # pause and unpaused symbols
             pygame.draw.rect(screen, (dying_colour), (30, 20, 5, 18))
+
+        speed_text = hud_font.render(f"{SPEED_LEVELS[speed_index]:.2g}x", False, dying_colour)
+        screen.blit(speed_text, (16, 50))
        
         pygame.draw.rect(screen, (100, 100, 100), (cam_x, cam_y, grid_w * current_cell_size, grid_h * current_cell_size), 1)
 
