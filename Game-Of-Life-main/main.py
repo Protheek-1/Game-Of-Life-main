@@ -66,6 +66,7 @@ def main():
         ("R-Click", "Erase Cells"),
         ("M-Drag", "Pan Camera"),
     ]
+    colour_palette = np.array([bg_colour, alive_colour, dying_colour], dtype=np.uint8)
 
     if os.path.exists("title.npy"):
         title_data = np.roll(np.load("title.npy"), -1, axis=1)
@@ -129,6 +130,21 @@ def main():
 
         screen.fill(bg_colour) # setup grid#
 
+        
+        start_gx = max(0, int(-cam_x // current_cell_size))
+        start_gy = max(0, int(-cam_y // current_cell_size))
+        end_gx = min(grid_w, int((-cam_x + 1280) // current_cell_size) + 2)
+        end_gy = min(grid_h, int((-cam_y + 720) // current_cell_size) + 2)
+
+
+        visible_board = board[start_gx:end_gx, start_gy:end_gy]
+        rgb_grid = colour_palette[visible_board]
+        board_surf = pygame.surfarray.make_surface(rgb_grid)
+        scaled_w = int(visible_board.shape[0] * current_cell_size)
+        scaled_h = int(visible_board.shape[1] * current_cell_size)
+        scaled_surf = pygame.transform.scale(board_surf, (scaled_w, scaled_h))
+        screen.blit(scaled_surf, (start_gx * current_cell_size + cam_x, start_gy * current_cell_size + cam_y))
+
         if current_cell_size >= 6:
             start_x = cam_x % current_cell_size
             start_y = cam_y % current_cell_size
@@ -151,11 +167,6 @@ def main():
                 elif right_click and board[gx, gy] != 0:
                     board[gx, gy] = 0
 
-
-        for gx, gy in np.argwhere(board == 1): # search for alive cells and draw them
-            pygame.draw.rect(screen, alive_colour, (gx * current_cell_size + cam_x + 1, gy * current_cell_size + cam_y + 1, current_cell_size - 1, current_cell_size - 1))
-        for gx, gy in np.argwhere(board == 2): # searches for dying cells and draws them
-            pygame.draw.rect(screen, dying_colour, (gx * current_cell_size + cam_x + 1, gy * current_cell_size + cam_y + 1, current_cell_size - 1, current_cell_size - 1))
 
         if is_erasing and not menu_open: # icon draws
             mx, my = pygame.mouse.get_pos()
