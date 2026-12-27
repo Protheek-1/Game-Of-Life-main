@@ -4,6 +4,7 @@ import time # not needed but maybe at some point
 import os
 import tkinter as tk
 from tkinter import filedialog
+
 #vars
 view_w = 64
 view_h = 36
@@ -123,13 +124,22 @@ def main():
         ("1-5", "Select Stamp"),
         ("A and D", "Rotate Stamp")
     ]
+
+    themes = [
+        ("Classic", (10,10,10), (255,255,255), (190,190,190), (60,60,60)),
+        ("Matrix", (5,14,8), (80,255,120), (30,150,65), (20, 45, 28)),
+        ("Cyber", (12,10,24), (130, 90, 220), (120, 70, 155), (38, 32, 68)),
+        ("Mocha", (234, 226, 214), (77, 53, 40), (145, 108, 78), (218, 206, 190)),
+    ]
+    theme_index = 0
+    _, bg_color, alive_color, dying_color, grid_color = themes[theme_index]
     color_palette = np.array([bg_color, alive_color, dying_color], dtype=np.uint8)
     SPEED_LEVELS = [0.25, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0]
     speed_index = 2
     load_btn_rect = pygame.Rect(775, 170, 380, 46)
     save_btn_rect = pygame.Rect(775, 250, 380, 46)
-    wrap_btn_rect = pygame.Rect(775, 340, 180, 46)
-    color_btn_rect = pygame.Rect(975, 340, 180, 46)
+    wrap_btn_rect = pygame.Rect(780, 340, 180, 46)
+    color_btn_rect = pygame.Rect(1024, 340, 180, 46)
 
     stamps = { pygame.K_1: load_stamp("boards/glider_gun.npy"), pygame.K_2: load_stamp("boards/pulsar.npy"), pygame.K_3: load_stamp("boards/smile.npy"), pygame.K_4: load_stamp("boards/title.npy"), pygame.K_5: load_stamp("boards/space_filler.npy")}
     active_stamp = None
@@ -167,6 +177,7 @@ def main():
                     sim_delay = 12
                     sim_timer = 0
                     menu_open = False
+
                 elif event.key == pygame.K_t:
                     board.fill(0)
                     if os.path.exists("boards/title.npy"):
@@ -184,15 +195,20 @@ def main():
 
                 elif (event.key == pygame.K_n  or event.key == pygame.K_RIGHT) and paused and not menu_open:
                     board = update_board(board, wrap_borders)
+
                 elif event.key == pygame.K_s and not menu_open:
                     board = np.random.choice([0, 1], size=(grid_w, grid_h), p=[0.8, 0.2])
+
                 elif event.key == pygame.K_p:
+
                     save_path = get_next_save_path()
                     np.save(save_path, board)
+                
                 elif event.key == pygame.K_DOWN:
                     speed_index = max(0, speed_index - 1)
                     sim_delay = max(1, round(12 / SPEED_LEVELS[speed_index]))
                     sim_timer = 0
+                
                 elif event.key == pygame.K_UP:
                     speed_index = min(len(SPEED_LEVELS) - 1, speed_index + 1)
                     sim_delay = max(1, round(12 / SPEED_LEVELS[speed_index]))
@@ -200,9 +216,11 @@ def main():
 
                 if event.key in stamps:
                     active_stamp = stamps[event.key].copy()
+                
                 elif event.key == pygame.K_ESCAPE:
                     active_stamp = None
                     menu_open = False
+                
                 elif active_stamp is not None:
                     if event.key == pygame.K_a:
                         active_stamp = np.rot90(active_stamp, 1)
@@ -253,18 +271,25 @@ def main():
 
                 elif menu_open and wrap_btn_rect.collidepoint(event.pos):
                     wrap_borders = not wrap_borders
+
+                elif menu_open and color_btn_rect.collidepoint(event.pos):
+                    theme_index = (theme_index + 1) % len(themes)
+                    _, bg_color, alive_color, dying_color, grid_color = themes[theme_index]
+                    color_palette = np.array([bg_color, alive_color, dying_color], dtype=np.uint8)
                     
 
         left_click, middle_click, right_click = pygame.mouse.get_pressed() # cam and click controls
         if not left_click:
             just_stamped = False
         dx, dy = pygame.mouse.get_rel()
+       
         if middle_click and not menu_open :
             cam_x += dx
             cam_y += dy
         cam_x, cam_y, zoom = clamp_cam(cam_x, cam_y, zoom)
         current_cell_size = cell_size * zoom
         is_erasing = right_click and not left_click
+       
         if not menu_open:
             pygame.mouse.set_visible( not is_erasing)
 
@@ -272,6 +297,7 @@ def main():
         
         start_gx = max(0, int(-cam_x // current_cell_size)) # code that draws and aligns grid and cell rects
         start_gy = max(0, int(-cam_y // current_cell_size))
+        
         end_gx = min(grid_w, int((-cam_x + 1280) // current_cell_size) + 2)
         end_gy = min(grid_h, int((-cam_y + 720) // current_cell_size) + 2)
 
@@ -336,15 +362,19 @@ def main():
 
         if menu_open:
             paused = True
-            pygame.draw.rect(menu_bg_surf, (20,20,20,240), (0,0,1280,720))
+            is_light = (theme_index == 3)
+            overlay_rgba = (244, 236, 224, 235) if is_light else (20, 20, 20, 240)
+            menu_accent = (62, 39, 25) if is_light else (255, 255, 255)
+            pygame.draw.rect(menu_bg_surf, overlay_rgba, (0,0,1280,720))
             screen.blit(menu_bg_surf, (0,0))
             pygame.draw.rect(screen, (dying_color if not menu_hitbox.collidepoint(pygame.mouse.get_pos()) else (255,255,255)), bar)
             pygame.draw.rect(screen, (dying_color if not menu_hitbox.collidepoint(pygame.mouse.get_pos()) else (255,255,255)), bar.move(0, 12))
-            title_surf = title_font.render("MENU", True, (255, 255, 255))
+            title_surf = title_font.render("MENU", True, menu_accent)
             screen.blit(title_surf, (640 - title_surf.get_width() // 2, 45))
-            pygame.draw.line(screen, (255,255,255), (640, 160), (640, 670), 1)
+            pygame.draw.line(screen, menu_accent, (640, 160), (640, 670), 1)
             start_y = 160
             row_spacing = 36
+            
             for index, (key_label, action_label) in enumerate(controls):
                 y = start_y + index * row_spacing
                 key_surf = desc_font.render(key_label, False, alive_color)
@@ -355,10 +385,12 @@ def main():
             load_hovered = load_btn_rect.collidepoint(pygame.mouse.get_pos())
             save_hovered = save_btn_rect.collidepoint(pygame.mouse.get_pos())
             wrap_hovered = wrap_btn_rect.collidepoint(pygame.mouse.get_pos())
+            color_hovered = color_btn_rect.collidepoint(pygame.mouse.get_pos())
             
-            load_btn_color = alive_color if load_hovered else (dying_color)
-            save_btn_color = alive_color if save_hovered else dying_color
-            wrap_btn_colour = alive_color if wrap_hovered else dying_color
+            load_btn_color = menu_accent if load_hovered else (dying_color)
+            save_btn_color = menu_accent if save_hovered else dying_color
+            wrap_btn_colour = menu_accent if wrap_hovered else dying_color
+            color_btn_colour = menu_accent if color_hovered else dying_color
 
             pygame.draw.rect(screen, load_btn_color, load_btn_rect, width =1)
             pygame.draw.rect(screen, save_btn_color, save_btn_rect, width =1)
@@ -366,7 +398,9 @@ def main():
             load_surf = desc_font.render("Load Board", False, load_btn_color)
             save_surf = desc_font.render("Save Board", False, save_btn_color)
             wrap_surf = desc_font.render(f"Wrap: {'On' if wrap_borders else 'Off'}", False, wrap_btn_colour)
-            
+            color_surf = desc_font.render(themes[theme_index][0], False, color_btn_colour)
+
+            screen.blit(color_surf, color_surf.get_rect(center=color_btn_rect.topleft).move(70, 20))
             screen.blit(load_surf, load_surf.get_rect(center=load_btn_rect.center).move(0, 5))
             screen.blit(save_surf, save_surf.get_rect(center=save_btn_rect.center).move(0, 5))
             screen.blit(wrap_surf, wrap_surf.get_rect(center=wrap_btn_rect.topleft).move(70, 20))
