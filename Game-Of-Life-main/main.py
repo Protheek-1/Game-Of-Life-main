@@ -84,7 +84,7 @@ def main():
     SPEED_LEVELS = [0.25, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0]
     speed_index = 2
 
-    stamps = [load_stamp("glider_gun.npy"), ("pulsar.npy"), ("smile.npy"), ("title.npy"),]
+    stamps = { pygame.K_1: load_stamp("glider_gun.npy"), pygame.K_2: ("pulsar.npy"), pygame.K_3: ("smile.npy"), pygame.K_4: ("title.npy")}
     active_stamp = None
 
     if os.path.exists("title.npy"):
@@ -147,6 +147,19 @@ def main():
                     speed_index = min(len(SPEED_LEVELS) - 1, speed_index + 1)
                     sim_delay = max(1, round(12 / SPEED_LEVELS[speed_index]))
                     sim_timer = 0
+
+                if event.key in stamps:
+                    active_stamps = stamps[event.key].copy()
+                elif event.key == pygame.K_ESCAPE:
+                    active_stamps = None
+                    menu_open = False
+                elif active_stamp is not None:
+                    if event.key == pygame.K_a:
+                        active_stamp = np.rot90(active_stamp, 1)
+                    elif event.key == pygame.K_d:
+                        active_stamp = np.rot90(active_stamp, -1)
+                    elif event.key == pygame.K_f:
+                        active_stamp = np.fliplr(active_stamp)
 
             if event.type == pygame.MOUSEWHEEL and not menu_open:
                 mx, my = pygame.mouse.get_pos()
