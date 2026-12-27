@@ -98,6 +98,7 @@ def main():
     sim_timer = 0
     sim_delay = 12
     menu_open = False
+    just_stamped = False
 
     while running:
         for event in pygame.event.get():
@@ -174,8 +175,18 @@ def main():
             if event.type == pygame.MOUSEBUTTONDOWN:
                 if event.button == 1 and menu_hitbox.collidepoint(event.pos):
                     menu_open = not menu_open
+                elif event.button == 1 and active_stamp is not None:
+                    w, h = active_stamp.shape
+                    gx = int((event.pos[0] - cam_x) // current_cell_size) - w //2
+                    gy = int((event.pos[1] - cam_y) // current_cell_size) - h //2
+                    if 0 <= gx and gx + w <= grid_w and 0 <= gy and gy+h <= grid_h:
+                        board[gx: gx+w, gy:gy+h] |= active_stamp
+                    active_stamp = None
+                    just_stamped = True
 
         left_click, middle_click, right_click = pygame.mouse.get_pressed() # cam and click controls
+        if not left_click:
+            just_stamped = False
         dx, dy = pygame.mouse.get_rel()
         if middle_click and not menu_open :
             cam_x += dx
@@ -213,7 +224,7 @@ def main():
                 y = round(gy * current_cell_size + cam_y)
                 pygame.draw.line(screen, grid_colour, (0, y), (1280, y))
 
-        if (left_click or right_click) and not menu_open and not menu_hitbox.collidepoint(pygame.mouse.get_pos()) and active_stamp is None: # mouse click detection and where it happens
+        if (left_click or right_click) and not menu_open and not menu_hitbox.collidepoint(pygame.mouse.get_pos()) and active_stamp is None and not just_stamped: # mouse click detection and where it happens
             mx, my = pygame.mouse.get_pos()
             gx = int((mx - cam_x) // current_cell_size)
             gy = int((my - cam_y) // current_cell_size)
@@ -275,7 +286,7 @@ def main():
                 py = round((gy+sy ) * current_cell_size + cam_y)
                 pw = round((gx+sx+1) * current_cell_size + cam_x) - px
                 ph = round((gy+sy+1) * current_cell_size + cam_y) - py
-                pygame.draw.rect(screen, (80, 160, 225), ( px + 1, py + 1, pw - 1, ph - 1))
+                pygame.draw.rect(screen, (130, 130, 200), ( px + 1, py + 1, pw - 1, ph - 1))
 
 
         clock.tick(120) # 120 fps so smooth whilst drawing
