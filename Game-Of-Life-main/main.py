@@ -68,12 +68,25 @@ def open_file_dialog():
     root.destroy()
     return file_path
 
+def save_file_dialog():
+    root = tk.Tk()
+    root.withdraw()
+    root.attributes("-topmost", True)
+    file_path = filedialog.asksaveasfilename(
+        initialdir="boards",
+        title = "Save Game Of Life Board",
+        filetypes=[("Numpy Board Files", "*.npy")],
+    )
+    root.destroy()
+    return file_path
+
 def get_next_save_path(folder="boards", prefix="board_"):
     os.makedirs(folder, exist_ok=True)
     index =1
     while os.path.exists(os.path.join(folder, f"{prefix}{index}.npy")):
         index+=1
     return os.path.join(folder, f"{prefix}{index}.npy") 
+
 def main():
     pygame.init() # setup pygame and some vars
     screen = pygame.display.set_mode((1280, 720)) 
@@ -107,6 +120,7 @@ def main():
     SPEED_LEVELS = [0.25, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0]
     speed_index = 2
     load_btn_rect = pygame.Rect(775, 170, 380, 46)
+    save_btn_rect = pygame.Rect(775, 250, 380, 46)
 
 
     stamps = { pygame.K_1: load_stamp("boards/glider_gun.npy"), pygame.K_2: load_stamp("boards/pulsar.npy"), pygame.K_3: load_stamp("boards/smile.npy"), pygame.K_4: load_stamp("boards/title.npy"), pygame.K_5: load_stamp("boards/space_filler.npy")}
@@ -216,9 +230,18 @@ def main():
                         loaded = np.load(path)
                         loaded.shape == board.shape
                         board = loaded
+                        menu_open = False
                     paused = True
                     active_stamp = None
-                    menu_open = False
+                    
+                elif menu_open and save_btn_rect.collidepoint(event.pos):
+                    path = save_file_dialog()
+                    if path:
+                        np.save(path, board)
+                        menu_open = False
+                    paused = True
+                    active_stamp = None
+                    
                     
 
         left_click, middle_click, right_click = pygame.mouse.get_pressed() # cam and click controls
@@ -317,10 +340,15 @@ def main():
                 screen.blit(action_surf, (100, y))
 
             load_hovered = load_btn_rect.collidepoint(pygame.mouse.get_pos())
-            btn_colour = alive_colour if load_hovered else (dying_colour)
-            pygame.draw.rect(screen, btn_colour, load_btn_rect, width =1)
-            load_surf = desc_font.render("Load Board", False, btn_colour)
+            save_hovered = save_btn_rect.collidepoint(pygame.mouse.get_pos())
+            load_btn_colour = alive_colour if load_hovered else (dying_colour)
+            save_btn_colour = alive_colour if save_hovered else dying_colour
+            pygame.draw.rect(screen, load_btn_colour, load_btn_rect, width =1)
+            pygame.draw.rect(screen, save_btn_colour, save_btn_rect, width =1)
+            load_surf = desc_font.render("Load Board", False, load_btn_colour)
+            save_surf = desc_font.render("Save Board", False, save_btn_colour)
             screen.blit(load_surf, load_surf.get_rect(center=load_btn_rect.center).move(0, 5))
+            screen.blit(save_surf, save_surf.get_rect(center=save_btn_rect.center).move(0, 5))
 
         if active_stamp is not None and not menu_open:
             mx, my = pygame.mouse.get_pos()
