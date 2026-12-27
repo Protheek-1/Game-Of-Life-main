@@ -266,12 +266,20 @@ def main():
             if event.type == pygame.MOUSEBUTTONDOWN:
                 if event.button == 1 and menu_hitbox.collidepoint(event.pos):
                     menu_open = not menu_open
+
                 elif event.button == 1 and active_stamp is not None:
                     w, h = active_stamp.shape
                     gx = int((event.pos[0] - cam_x) // current_cell_size) - w //2 # acually stamping
                     gy = int((event.pos[1] - cam_y) // current_cell_size) - h //2
-                    if 0 <= gx and gx + w <= grid_w and 0 <= gy and gy+h <= grid_h:
-                        board[gx: gx+w, gy:gy+h][active_stamp == 1] = 1
+                    if wrap_borders:
+                        for sx, sy in np.argwhere(active_stamp == 1):
+                            board[(gx+sx) % grid_w, (gy+sy) % grid_h] = 1
+                    else:
+                        x0, y0 = max(0, gx), max(0, gy)
+                        x1, y1 = min(grid_w, gx + w), min(grid_h, gy + h)
+                        if x0 < x1 and y0 < y1:
+                            sub_stamp = active_stamp[x0-gx:x1-gx, y0-gy:y1-gy]
+                            board[x0:x1, y0:y1][sub_stamp == 1] = 1
                     active_stamp = None
                     just_stamped = True
 
@@ -454,10 +462,17 @@ def main():
             gy = int((my - cam_y) // current_cell_size) - h //2
 
             for sx, sy in np.argwhere(active_stamp == 1):
-                px = round((gx+sx) * current_cell_size + cam_x)
-                py = round((gy+sy ) * current_cell_size + cam_y)
-                pw = round((gx+sx+1) * current_cell_size + cam_x) - px
-                ph = round((gy+sy+1) * current_cell_size + cam_y) - py
+                tx, ty = gx + sx, gy + sy
+                if wrap_borders:
+                    tx %= grid_w
+                    ty%= grid_h
+                elif not (0 <= tx < grid_w and 0 <= ty < grid_h):
+                    continue
+
+                px = round(tx * current_cell_size + cam_x)
+                py = round((ty ) * current_cell_size + cam_y)
+                pw = round((tx+1) * current_cell_size + cam_x) - px
+                ph = round((ty+1) * current_cell_size + cam_y) - py
                 pygame.draw.rect(screen, (130, 130, 200), ( px + 1, py + 1, pw - 1, ph - 1))
 
 
