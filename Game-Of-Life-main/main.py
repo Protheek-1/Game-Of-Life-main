@@ -364,8 +364,8 @@ def main():
             pygame.draw.rect(screen, (120, 120, 120), (cam_x, cam_y, grid_w * current_cell_size, grid_h * current_cell_size), 5)
 
         bar = pygame.Rect(1240, 19, 24, 5)
-        pygame.draw.rect(screen, (dying_color if not menu_hitbox.collidepoint(pygame.mouse.get_pos()) else (255,255,255)), bar) # menu
-        pygame.draw.rect(screen, (dying_color if not menu_hitbox.collidepoint(pygame.mouse.get_pos()) else (255,255,255)), bar.move(0, 12))
+        pygame.draw.rect(screen, (dying_color if not menu_hitbox.collidepoint(pygame.mouse.get_pos()) else alive_color), bar) # menu
+        pygame.draw.rect(screen, (dying_color if not menu_hitbox.collidepoint(pygame.mouse.get_pos()) else (alive_color)), bar.move(0, 12))
 
 
         if menu_open: # making everything in menu
@@ -375,8 +375,8 @@ def main():
             menu_accent = (62, 39, 25) if is_light else (255, 255, 255)
             pygame.draw.rect(menu_bg_surf, overlay_rgba, (0,0,1280,720))
             screen.blit(menu_bg_surf, (0,0))
-            pygame.draw.rect(screen, (dying_color if not menu_hitbox.collidepoint(pygame.mouse.get_pos()) else (255,255,255)), bar)
-            pygame.draw.rect(screen, (dying_color if not menu_hitbox.collidepoint(pygame.mouse.get_pos()) else (255,255,255)), bar.move(0, 12))
+            pygame.draw.rect(screen, (dying_color if not menu_hitbox.collidepoint(pygame.mouse.get_pos()) else (alive_color)), bar)
+            pygame.draw.rect(screen, (dying_color if not menu_hitbox.collidepoint(pygame.mouse.get_pos()) else (alive_color)), bar.move(0, 12))
             title_surf = title_font.render("MENU", True, menu_accent)
             screen.blit(title_surf, (640 - title_surf.get_width() // 2, 45))
             pygame.draw.line(screen, menu_accent, (640, 160), (640, 670), 1)
