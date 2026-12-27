@@ -1,7 +1,8 @@
 import numpy as np
 import pygame
-import time
+import time # not needed but maybe at some point
 import os
+
 #vars
 view_w = 64
 view_h = 36
@@ -44,7 +45,7 @@ def clamp_cam(cam_x, cam_y, zoom):
     return cam_x, cam_y, zoom
 
 def main():
-    pygame.init() # setup pygame
+    pygame.init() # setup pygame and some vars
     screen = pygame.display.set_mode((1280, 720)) 
     pygame.display.set_caption("Game of Life")
     running = True
@@ -76,7 +77,7 @@ def main():
         title_data = np.roll(np.load("title.npy"), -1, axis=1)
         board[view_w : view_w * 2, view_h : view_h * 2] = title_data
 
-    paused = True
+    paused = True # more vars
     zoom = 1.0
     cam_x = -view_w * cell_size
     cam_y = -view_h * cell_size
@@ -146,7 +147,7 @@ def main():
                 if event.button == 1 and menu_hitbox.collidepoint(event.pos):
                     menu_open = not menu_open
 
-        left_click, middle_click, right_click = pygame.mouse.get_pressed()
+        left_click, middle_click, right_click = pygame.mouse.get_pressed() # cam and click controls
         dx, dy = pygame.mouse.get_rel()
         if middle_click and not menu_open :
             cam_x += dx
@@ -159,7 +160,7 @@ def main():
 
         screen.fill(bg_colour) # setup grid#
         
-        start_gx = max(0, int(-cam_x // current_cell_size))
+        start_gx = max(0, int(-cam_x // current_cell_size)) # code that draws and aligns grid and cell rects
         start_gy = max(0, int(-cam_y // current_cell_size))
         end_gx = min(grid_w, int((-cam_x + 1280) // current_cell_size) + 2)
         end_gy = min(grid_h, int((-cam_y + 720) // current_cell_size) + 2)
@@ -208,13 +209,13 @@ def main():
             pygame.draw.rect(screen, (dying_colour), (20, 20, 5, 18)) # pause and unpaused symbols
             pygame.draw.rect(screen, (dying_colour), (30, 20, 5, 18))
 
-        speed_text = hud_font.render(f"{SPEED_LEVELS[speed_index]:.2g}x", False, dying_colour)
+        speed_text = hud_font.render(f"{SPEED_LEVELS[speed_index]:.2g}x", False, dying_colour) # text for current speed
         screen.blit(speed_text, (16, 50))
        
         pygame.draw.rect(screen, (100, 100, 100), (cam_x, cam_y, grid_w * current_cell_size, grid_h * current_cell_size), 1)
 
         bar = pygame.Rect(1240, 19, 24, 5)
-        pygame.draw.rect(screen, (dying_colour if not menu_hitbox.collidepoint(pygame.mouse.get_pos()) else (255,255,255)), bar)
+        pygame.draw.rect(screen, (dying_colour if not menu_hitbox.collidepoint(pygame.mouse.get_pos()) else (255,255,255)), bar) # menu
         pygame.draw.rect(screen, (dying_colour if not menu_hitbox.collidepoint(pygame.mouse.get_pos()) else (255,255,255)), bar.move(0, 12))
 
         if menu_open:
@@ -230,8 +231,8 @@ def main():
             row_spacing = 36
             for index, (key_label, action_label) in enumerate(controls):
                 y = start_y + index * row_spacing
-                key_surf = desc_font.render(key_label, True, alive_colour)
-                action_surf = desc_font.render(action_label, True, dying_colour)
+                key_surf = desc_font.render(key_label, False, alive_colour)
+                action_surf = desc_font.render(action_label, False, dying_colour)
                 screen.blit(key_surf, (580 - key_surf.get_width(), y))
                 screen.blit(action_surf, (640, y))
 
