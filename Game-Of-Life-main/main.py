@@ -109,10 +109,13 @@ def main():
     title_font = pygame.font.Font("Pixel.ttf", 84)
     desc_font = pygame.font.Font("Pixel.ttf", 24)
     hud_font = pygame.font.Font("Pixel.ttf", 24)
+
+    history = []
+
     controls = [
         ("SPACE", "Play / Pause"),
         ("R", "Reset Board"),
-        ("N / R-Arrow", "Next Frame"),
+        ("L/R Arrow", "Step Back / Fwd"),
         ("U-Arrow", "Speed Up"),
         ("D-Arrow", "Slow Down"),
         ("S", "Random Board"),
@@ -206,6 +209,9 @@ def main():
                     generation = 0
 
                 elif (event.key == pygame.K_n  or event.key == pygame.K_RIGHT) and paused and not menu_open:
+                    history.append(board.copy())
+                    if len(history) > 100:
+                        history.pop(0)
                     board = update_board(board, wrap_borders) # next frame
                     generation += 1
 
@@ -233,6 +239,10 @@ def main():
                 elif event.key == pygame.K_ESCAPE:
                     active_stamp = None
                     menu_open = False
+
+                elif event.key == pygame.K_LEFT and paused and not menu_open and history:
+                    board = history.pop()
+                    generation = max(0, generation - 1)
                 
                 elif active_stamp is not None: # to manuipulate the stamp movements and thingy
                     if event.key == pygame.K_a:
@@ -357,6 +367,9 @@ def main():
         if not paused:
             sim_timer += 1
             if sim_timer >= sim_delay:
+                history.append(board.copy())
+                if len(history) > 100:
+                    history.pop(0)
                 board = update_board(board, wrap_borders)
                 generation += 1
                 sim_timer = 0
