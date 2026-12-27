@@ -84,7 +84,7 @@ def main():
     SPEED_LEVELS = [0.25, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0]
     speed_index = 2
 
-    stamps = { pygame.K_1: load_stamp("glider_gun.npy"), pygame.K_2: load_stamp("pulsar.npy"), pygame.K_3: load_stamp("smile.npy"), pygame.K_4: load_stamp("title.npy")}
+    stamps = { pygame.K_1: load_stamp("glider_gun.npy"), pygame.K_2: load_stamp("pulsar.npy"), pygame.K_3: load_stamp("smile.npy"), pygame.K_4: load_stamp("title.npy"), pygame.K_5: load_stamp("space_filler.npy")}
     active_stamp = None
 
     if os.path.exists("title.npy"):
@@ -180,7 +180,7 @@ def main():
                     gx = int((event.pos[0] - cam_x) // current_cell_size) - w //2
                     gy = int((event.pos[1] - cam_y) // current_cell_size) - h //2
                     if 0 <= gx and gx + w <= grid_w and 0 <= gy and gy+h <= grid_h:
-                        board[gx: gx+w, gy:gy+h] |= active_stamp
+                        board[gx: gx+w, gy:gy+h][active_stamp == 1] = 1
                     active_stamp = None
                     just_stamped = True
 
