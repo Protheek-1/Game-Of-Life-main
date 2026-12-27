@@ -84,7 +84,7 @@ def main():
     SPEED_LEVELS = [0.25, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0]
     speed_index = 2
 
-    stamps = { pygame.K_1: load_stamp("glider_gun.npy"), pygame.K_2: ("pulsar.npy"), pygame.K_3: ("smile.npy"), pygame.K_4: ("title.npy")}
+    stamps = { pygame.K_1: load_stamp("glider_gun.npy"), pygame.K_2: load_stamp("pulsar.npy"), pygame.K_3: load_stamp("smile.npy"), pygame.K_4: load_stamp("title.npy")}
     active_stamp = None
 
     if os.path.exists("title.npy"):
@@ -149,9 +149,9 @@ def main():
                     sim_timer = 0
 
                 if event.key in stamps:
-                    active_stamps = stamps[event.key].copy()
+                    active_stamp = stamps[event.key].copy()
                 elif event.key == pygame.K_ESCAPE:
-                    active_stamps = None
+                    active_stamp = None
                     menu_open = False
                 elif active_stamp is not None:
                     if event.key == pygame.K_a:
@@ -213,7 +213,7 @@ def main():
                 y = round(gy * current_cell_size + cam_y)
                 pygame.draw.line(screen, grid_colour, (0, y), (1280, y))
 
-        if (left_click or right_click) and not menu_open and not menu_hitbox.collidepoint(pygame.mouse.get_pos()): # mouse click detection and where it happens
+        if (left_click or right_click) and not menu_open and not menu_hitbox.collidepoint(pygame.mouse.get_pos()) and active_stamp is None: # mouse click detection and where it happens
             mx, my = pygame.mouse.get_pos()
             gx = int((mx - cam_x) // current_cell_size)
             gy = int((my - cam_y) // current_cell_size)
@@ -263,6 +263,20 @@ def main():
                 action_surf = desc_font.render(action_label, False, dying_colour)
                 screen.blit(key_surf, (580 - key_surf.get_width(), y))
                 screen.blit(action_surf, (640, y))
+
+        if active_stamp is not None and not menu_open:
+            mx, my = pygame.mouse.get_pos()
+            w, h = active_stamp.shape
+            gx = int((mx - cam_x) // current_cell_size) - w //2
+            gy = int((my - cam_y) // current_cell_size) - h //2
+
+            for sx, sy in np.argwhere(active_stamp == 1):
+                px = round((gx+sx) * current_cell_size + cam_x)
+                py = round((gy+sy ) * current_cell_size + cam_y)
+                pw = round((gx+sx+1) * current_cell_size + cam_x) - px
+                ph = round((gy+sy+1) * current_cell_size + cam_y) - py
+                pygame.draw.rect(screen, (80, 160, 225), ( px + 1, py + 1, pw - 1, ph - 1))
+
 
         clock.tick(120) # 120 fps so smooth whilst drawing
         pygame.display.update()
