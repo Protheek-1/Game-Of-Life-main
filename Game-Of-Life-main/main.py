@@ -43,7 +43,7 @@ def update_board(board, wrap=True):
 
     return next_board
 
-def clamp_cam(cam_x, cam_y, zoom):
+def clamp_cam(cam_x, cam_y, zoom): # stops u zooming out of playable area
     min_zoom = 1280/(grid_w * cell_size)
     zoom = max(min_zoom, min(4.0, zoom))
     current_cell_size = cell_size * zoom
@@ -53,7 +53,7 @@ def clamp_cam(cam_x, cam_y, zoom):
     cam_y = min(0, max(720 - board_pixel_height, cam_y))
     return cam_x, cam_y, zoom
 
-def load_stamp(filename):
+def load_stamp(filename): # loads stamp npy from file
     if not os.path.exists(filename):
         return np.ones((1,1), dtype=int)
     raw = np.load(filename)
@@ -64,7 +64,7 @@ def load_stamp(filename):
     max_x, max_y = coords.max(axis=0)
     return (raw[min_x : max_x + 1, min_y : max_y + 1] == 1).astype(int)
 
-def open_file_dialog():
+def open_file_dialog(): # opens window to load boards
     root = tk.Tk()
     root.withdraw()
     root.attributes("-topmost", True)
@@ -76,7 +76,7 @@ def open_file_dialog():
     root.destroy()
     return file_path
 
-def save_file_dialog():
+def save_file_dialog(): # opens window to save boards
     root = tk.Tk()
     root.withdraw()
     root.attributes("-topmost", True)
@@ -88,7 +88,7 @@ def save_file_dialog():
     root.destroy()
     return file_path
 
-def get_next_save_path(folder="boards", prefix="board_"):
+def get_next_save_path(folder="boards", prefix="board_"): # autoname next board so no overwriting
     os.makedirs(folder, exist_ok=True)
     index =1
     while os.path.exists(os.path.join(folder, f"{prefix}{index}.npy")):
@@ -125,6 +125,14 @@ def main():
         ("A and D", "Rotate Stamp")
     ]
 
+    templates_list = [
+        ("1", "Glider Gun"),
+        ("2", "Pulsar"),
+        ("3", "Smiley"),
+        ("4", "Title"),
+        ("5", "Space Filler"),
+    ]
+
     themes = [
         ("Classic", (10,10,10), (255,255,255), (190,190,190), (60,60,60)),
         ("Matrix", (5,14,8), (80,255,120), (30,150,65), (20, 45, 28)),
@@ -138,13 +146,13 @@ def main():
     speed_index = 2
     load_btn_rect = pygame.Rect(775, 170, 380, 46)
     save_btn_rect = pygame.Rect(775, 250, 380, 46)
-    wrap_btn_rect = pygame.Rect(780, 340, 180, 46)
-    color_btn_rect = pygame.Rect(1024, 340, 180, 46)
+    wrap_btn_rect = pygame.Rect(780, 350, 180, 46)
+    color_btn_rect = pygame.Rect(1024, 350, 180, 46)
 
     stamps = { pygame.K_1: load_stamp("boards/glider_gun.npy"), pygame.K_2: load_stamp("boards/pulsar.npy"), pygame.K_3: load_stamp("boards/smile.npy"), pygame.K_4: load_stamp("boards/title.npy"), pygame.K_5: load_stamp("boards/space_filler.npy")}
     active_stamp = None
 
-    if os.path.exists("boards/title.npy"):
+    if os.path.exists("boards/title.npy"): # title screen
         title_data = np.roll(np.load("boards/title.npy"), -1, axis=1)
         board[view_w : view_w * 2, view_h : view_h * 2] = title_data
 
@@ -178,7 +186,7 @@ def main():
                     sim_timer = 0
                     menu_open = False
 
-                elif event.key == pygame.K_t:
+                elif event.key == pygame.K_t: # return to title
                     board.fill(0)
                     if os.path.exists("boards/title.npy"):
                             title_data = np.roll(np.load("boards/title.npy"), -1, axis=1)
@@ -194,22 +202,21 @@ def main():
                     menu_open = False
 
                 elif (event.key == pygame.K_n  or event.key == pygame.K_RIGHT) and paused and not menu_open:
-                    board = update_board(board, wrap_borders)
+                    board = update_board(board, wrap_borders) # next frame
 
-                elif event.key == pygame.K_s and not menu_open:
+                elif event.key == pygame.K_s and not menu_open: # random
                     board = np.random.choice([0, 1], size=(grid_w, grid_h), p=[0.8, 0.2])
 
-                elif event.key == pygame.K_p:
-
+                elif event.key == pygame.K_p: # quick save
                     save_path = get_next_save_path()
                     np.save(save_path, board)
                 
-                elif event.key == pygame.K_DOWN:
+                elif event.key == pygame.K_DOWN: # speed down
                     speed_index = max(0, speed_index - 1)
                     sim_delay = max(1, round(12 / SPEED_LEVELS[speed_index]))
                     sim_timer = 0
                 
-                elif event.key == pygame.K_UP:
+                elif event.key == pygame.K_UP: # speed up
                     speed_index = min(len(SPEED_LEVELS) - 1, speed_index + 1)
                     sim_delay = max(1, round(12 / SPEED_LEVELS[speed_index]))
                     sim_timer = 0
@@ -221,7 +228,7 @@ def main():
                     active_stamp = None
                     menu_open = False
                 
-                elif active_stamp is not None:
+                elif active_stamp is not None: # to manuipulate the stamp movements and thingy
                     if event.key == pygame.K_a:
                         active_stamp = np.rot90(active_stamp, 1)
                     elif event.key == pygame.K_d:
@@ -230,7 +237,7 @@ def main():
                         active_stamp = np.fliplr(active_stamp)
 
             if event.type == pygame.MOUSEWHEEL and not menu_open:
-                mx, my = pygame.mouse.get_pos()
+                mx, my = pygame.mouse.get_pos() # zooooooom
                 old_cell_size = cell_size * zoom 
                 world_x = (mx - cam_x) / old_cell_size
                 world_y = (my - cam_y) / old_cell_size
@@ -245,13 +252,14 @@ def main():
                     menu_open = not menu_open
                 elif event.button == 1 and active_stamp is not None:
                     w, h = active_stamp.shape
-                    gx = int((event.pos[0] - cam_x) // current_cell_size) - w //2
+                    gx = int((event.pos[0] - cam_x) // current_cell_size) - w //2 # acually stamping
                     gy = int((event.pos[1] - cam_y) // current_cell_size) - h //2
                     if 0 <= gx and gx + w <= grid_w and 0 <= gy and gy+h <= grid_h:
                         board[gx: gx+w, gy:gy+h][active_stamp == 1] = 1
                     active_stamp = None
                     just_stamped = True
-                elif menu_open and load_btn_rect.collidepoint(event.pos):
+
+                elif menu_open and load_btn_rect.collidepoint(event.pos): # menu collisions
                     path = open_file_dialog()
                     if path:
                         loaded = np.load(path)
@@ -360,7 +368,7 @@ def main():
         pygame.draw.rect(screen, (dying_color if not menu_hitbox.collidepoint(pygame.mouse.get_pos()) else (255,255,255)), bar.move(0, 12))
 
 
-        if menu_open:
+        if menu_open: # making everything in menu
             paused = True
             is_light = (theme_index == 3)
             overlay_rgba = (244, 236, 224, 235) if is_light else (20, 20, 20, 240)
@@ -399,11 +407,20 @@ def main():
             save_surf = desc_font.render("Save Board", False, save_btn_color)
             wrap_surf = desc_font.render(f"Wrap: {'On' if wrap_borders else 'Off'}", False, wrap_btn_colour)
             color_surf = desc_font.render(themes[theme_index][0], False, color_btn_colour)
-
+            template_header = desc_font.render("Templates", False, alive_color)
+            
             screen.blit(color_surf, color_surf.get_rect(center=color_btn_rect.topleft).move(70, 20))
             screen.blit(load_surf, load_surf.get_rect(center=load_btn_rect.center).move(0, 5))
             screen.blit(save_surf, save_surf.get_rect(center=save_btn_rect.center).move(0, 5))
             screen.blit(wrap_surf, wrap_surf.get_rect(center=wrap_btn_rect.topleft).move(70, 20))
+            screen.blit(template_header, (770, 430))
+
+            for index, (key_label, name_label) in enumerate(templates_list):
+                y = 480 + index * 34
+                key_surf = desc_font.render(key_label, False, alive_color)
+                name_surf = desc_font.render(name_label, False, dying_color)
+                screen.blit(key_surf, (795 - key_surf.get_width(), y))
+                screen.blit(name_surf, (825, y))
 
         if active_stamp is not None and not menu_open:
             mx, my = pygame.mouse.get_pos()
