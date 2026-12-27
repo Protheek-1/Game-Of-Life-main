@@ -9,10 +9,10 @@ view_w = 64
 view_h = 36
 grid_w = view_w * 3
 grid_h = view_h * 3
-bg_colour = (10, 10, 10)
-grid_colour = (60, 60, 60)
-alive_colour = (255, 255, 255)
-dying_colour = alive_colour - np.array([55, 55, 55]) 
+bg_color = (10, 10, 10)
+grid_color = (60, 60, 60)
+alive_color = (255, 255, 255)
+dying_color = alive_color - np.array([55, 55, 55]) 
 cell_size = 1280/view_w
 
 def update_board(board):
@@ -116,12 +116,13 @@ def main():
         ("1-5", "Select Stamp"),
         ("A and D", "Rotate Stamp")
     ]
-    colour_palette = np.array([bg_colour, alive_colour, dying_colour], dtype=np.uint8)
+    color_palette = np.array([bg_color, alive_color, dying_color], dtype=np.uint8)
     SPEED_LEVELS = [0.25, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0]
     speed_index = 2
     load_btn_rect = pygame.Rect(775, 170, 380, 46)
     save_btn_rect = pygame.Rect(775, 250, 380, 46)
-
+    wrap_btn_rect = pygame.Rect(775, 340, 180, 46)
+    color_btn_rect = pygame.Rect(975, 340, 180, 46)
 
     stamps = { pygame.K_1: load_stamp("boards/glider_gun.npy"), pygame.K_2: load_stamp("boards/pulsar.npy"), pygame.K_3: load_stamp("boards/smile.npy"), pygame.K_4: load_stamp("boards/title.npy"), pygame.K_5: load_stamp("boards/space_filler.npy")}
     active_stamp = None
@@ -257,7 +258,7 @@ def main():
         if not menu_open:
             pygame.mouse.set_visible( not is_erasing)
 
-        screen.fill(bg_colour) # setup grid#
+        screen.fill(bg_color) # setup grid#
         
         start_gx = max(0, int(-cam_x // current_cell_size)) # code that draws and aligns grid and cell rects
         start_gy = max(0, int(-cam_y // current_cell_size))
@@ -270,7 +271,7 @@ def main():
         bottom_px = round(end_gy * current_cell_size + cam_y)
 
         visible_board = board[start_gx:end_gx, start_gy:end_gy]
-        rgb_grid = colour_palette[visible_board]
+        rgb_grid = color_palette[visible_board]
         board_surf = pygame.surfarray.make_surface(rgb_grid)
 
         scaled_surf = pygame.transform.scale(board_surf, (right_px - left_px, bottom_px - top_px))
@@ -283,10 +284,10 @@ def main():
 
             for gx in range(start_gx, end_gx + 1):
                 x = left_px + round((gx-start_gx) * (scaled_w / vis_w))
-                pygame.draw.line(screen, grid_colour, (x, 0), (x, 720))
+                pygame.draw.line(screen, grid_color, (x, 0), (x, 720))
             for gy in range(start_gy, end_gy + 1):
                 y = top_px + round((gy-start_gy) * (scaled_h / vis_h))
-                pygame.draw.line(screen, grid_colour, (0, y), (1280, y))
+                pygame.draw.line(screen, grid_color, (0, y), (1280, y))
 
         if (left_click or right_click) and not menu_open and not menu_hitbox.collidepoint(pygame.mouse.get_pos()) and active_stamp is None and not just_stamped: # mouse click detection and where it happens
             mx, my = pygame.mouse.get_pos()
@@ -307,26 +308,26 @@ def main():
             if sim_timer >= sim_delay:
                 board = update_board(board)
                 sim_timer = 0
-            pygame.draw.polygon(screen, (dying_colour), [(20, 20), (20, 38), (36, 29)])
+            pygame.draw.polygon(screen, (dying_color), [(20, 20), (20, 38), (36, 29)])
         else:  
-            pygame.draw.rect(screen, (dying_colour), (20, 20, 5, 18)) # pause and unpaused symbols
-            pygame.draw.rect(screen, (dying_colour), (30, 20, 5, 18))
+            pygame.draw.rect(screen, (dying_color), (20, 20, 5, 18)) # pause and unpaused symbols
+            pygame.draw.rect(screen, (dying_color), (30, 20, 5, 18))
 
-        speed_text = hud_font.render(f"{SPEED_LEVELS[speed_index]:.2g}x", False, dying_colour) # text for current speed
+        speed_text = hud_font.render(f"{SPEED_LEVELS[speed_index]:.2g}x", False, dying_color) # text for current speed
         screen.blit(speed_text, (16, 50))
        
         pygame.draw.rect(screen, (100, 100, 100), (cam_x, cam_y, grid_w * current_cell_size, grid_h * current_cell_size), 1)
 
         bar = pygame.Rect(1240, 19, 24, 5)
-        pygame.draw.rect(screen, (dying_colour if not menu_hitbox.collidepoint(pygame.mouse.get_pos()) else (255,255,255)), bar) # menu
-        pygame.draw.rect(screen, (dying_colour if not menu_hitbox.collidepoint(pygame.mouse.get_pos()) else (255,255,255)), bar.move(0, 12))
+        pygame.draw.rect(screen, (dying_color if not menu_hitbox.collidepoint(pygame.mouse.get_pos()) else (255,255,255)), bar) # menu
+        pygame.draw.rect(screen, (dying_color if not menu_hitbox.collidepoint(pygame.mouse.get_pos()) else (255,255,255)), bar.move(0, 12))
 
         if menu_open:
             paused = True
             pygame.draw.rect(menu_bg_surf, (20,20,20,240), (0,0,1280,720))
             screen.blit(menu_bg_surf, (0,0))
-            pygame.draw.rect(screen, (dying_colour if not menu_hitbox.collidepoint(pygame.mouse.get_pos()) else (255,255,255)), bar)
-            pygame.draw.rect(screen, (dying_colour if not menu_hitbox.collidepoint(pygame.mouse.get_pos()) else (255,255,255)), bar.move(0, 12))
+            pygame.draw.rect(screen, (dying_color if not menu_hitbox.collidepoint(pygame.mouse.get_pos()) else (255,255,255)), bar)
+            pygame.draw.rect(screen, (dying_color if not menu_hitbox.collidepoint(pygame.mouse.get_pos()) else (255,255,255)), bar.move(0, 12))
             title_surf = title_font.render("MENU", True, (255, 255, 255))
             screen.blit(title_surf, (640 - title_surf.get_width() // 2, 45))
             pygame.draw.line(screen, (255,255,255), (640, 160), (640, 670), 1)
@@ -334,19 +335,23 @@ def main():
             row_spacing = 36
             for index, (key_label, action_label) in enumerate(controls):
                 y = start_y + index * row_spacing
-                key_surf = desc_font.render(key_label, False, alive_colour)
-                action_surf = desc_font.render(action_label, False, dying_colour)
+                key_surf = desc_font.render(key_label, False, alive_color)
+                action_surf = desc_font.render(action_label, False, dying_color)
                 screen.blit(key_surf, (580 - key_surf.get_width(), y))
                 screen.blit(action_surf, (100, y))
 
             load_hovered = load_btn_rect.collidepoint(pygame.mouse.get_pos())
             save_hovered = save_btn_rect.collidepoint(pygame.mouse.get_pos())
-            load_btn_colour = alive_colour if load_hovered else (dying_colour)
-            save_btn_colour = alive_colour if save_hovered else dying_colour
-            pygame.draw.rect(screen, load_btn_colour, load_btn_rect, width =1)
-            pygame.draw.rect(screen, save_btn_colour, save_btn_rect, width =1)
-            load_surf = desc_font.render("Load Board", False, load_btn_colour)
-            save_surf = desc_font.render("Save Board", False, save_btn_colour)
+            
+            load_btn_color = alive_color if load_hovered else (dying_color)
+            save_btn_color = alive_color if save_hovered else dying_color
+           
+            pygame.draw.rect(screen, load_btn_color, load_btn_rect, width =1)
+            pygame.draw.rect(screen, save_btn_color, save_btn_rect, width =1)
+           
+            load_surf = desc_font.render("Load Board", False, load_btn_color)
+            save_surf = desc_font.render("Save Board", False, save_btn_color)
+            
             screen.blit(load_surf, load_surf.get_rect(center=load_btn_rect.center).move(0, 5))
             screen.blit(save_surf, save_surf.get_rect(center=save_btn_rect.center).move(0, 5))
 
