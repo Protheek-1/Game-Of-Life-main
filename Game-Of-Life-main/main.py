@@ -44,6 +44,17 @@ def clamp_cam(cam_x, cam_y, zoom):
     cam_y = min(0, max(720 - board_pixel_height, cam_y))
     return cam_x, cam_y, zoom
 
+def load_stamp(filename):
+    if not os.path.exists(filename):
+        return np.ones((1,1), dtype=int)
+    raw = np.load(filename)
+    coords = np.argwhere(raw == 1)
+    if len(coords) == 0:
+        return np.ones((1,1), dtype=int)
+    min_x, min_y = coords.min(axis=0)
+    max_x, max_y = coords.max(axis=0)
+    return (raw[min_x : max_x + 1, min_y : max_y + 1] == 1).astype(int)
+    
 def main():
     pygame.init() # setup pygame and some vars
     screen = pygame.display.set_mode((1280, 720)) 
@@ -72,6 +83,9 @@ def main():
     colour_palette = np.array([bg_colour, alive_colour, dying_colour], dtype=np.uint8)
     SPEED_LEVELS = [0.25, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0]
     speed_index = 2
+
+    stamps = [load_stamp("glider_gun.npy"), ("pulsar.npy"), ("smile.npy"), ("title.npy"),]
+    active_stamp = None
 
     if os.path.exists("title.npy"):
         title_data = np.roll(np.load("title.npy"), -1, axis=1)
@@ -105,6 +119,7 @@ def main():
                     sim_timer = 0
                     menu_open = False
                 elif event.key == pygame.K_t:
+                    board.fill(0)
                     if os.path.exists("title.npy"):
                             title_data = np.roll(np.load("title.npy"), -1, axis=1)
                             board[view_w : view_w * 2, view_h : view_h * 2] = title_data
