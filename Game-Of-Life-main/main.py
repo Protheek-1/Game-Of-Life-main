@@ -84,6 +84,7 @@ def save_file_dialog(): # opens window to save boards
         initialdir="boards",
         title = "Save Game Of Life Board",
         filetypes=[("Numpy Board Files", "*.npy")],
+        defaultextension=".npy",
     )
     root.destroy()
     return file_path
@@ -165,6 +166,7 @@ def main():
     menu_open = False
     just_stamped = False
     wrap_borders = True
+    generation = 0
 
     while running:
         for event in pygame.event.get():
@@ -185,6 +187,7 @@ def main():
                     sim_delay = 12
                     sim_timer = 0
                     menu_open = False
+                    generation = 0
 
                 elif event.key == pygame.K_t: # return to title
                     board.fill(0)
@@ -200,12 +203,15 @@ def main():
                     sim_delay = 12
                     sim_timer = 0
                     menu_open = False
+                    generation = 0
 
                 elif (event.key == pygame.K_n  or event.key == pygame.K_RIGHT) and paused and not menu_open:
                     board = update_board(board, wrap_borders) # next frame
+                    generation += 1
 
                 elif event.key == pygame.K_s and not menu_open: # random
                     board = np.random.choice([0, 1], size=(grid_w, grid_h), p=[0.8, 0.2])
+                    generation = 0
 
                 elif event.key == pygame.K_p: # quick save
                     save_path = get_next_save_path()
@@ -263,11 +269,12 @@ def main():
                     path = open_file_dialog()
                     if path:
                         loaded = np.load(path)
-                        loaded.shape == board.shape
-                        board = loaded
-                        menu_open = False
+                        if loaded.shape == board.shape:
+                            board = loaded
+                            menu_open = False
                     paused = True
                     active_stamp = None
+                    generation = 0
                     
                 elif menu_open and save_btn_rect.collidepoint(event.pos):
                     path = save_file_dialog()
@@ -351,6 +358,7 @@ def main():
             sim_timer += 1
             if sim_timer >= sim_delay:
                 board = update_board(board, wrap_borders)
+                generation += 1
                 sim_timer = 0
             pygame.draw.polygon(screen, (dying_color), [(20, 20), (20, 38), (36, 29)])
         else:  
@@ -359,6 +367,10 @@ def main():
 
         speed_text = hud_font.render(f"{SPEED_LEVELS[speed_index]:.2g}x", False, dying_color) # text for current speed
         screen.blit(speed_text, (16, 50))
+
+        alive_count = int(np.count_nonzero(board == 1))
+        stats_text = hud_font.render(f"Gen: {generation} \nCells: {alive_count}", False, dying_color) # text for stats
+        screen.blit(stats_text, (12, 80))
 
         if not wrap_borders:
             pygame.draw.rect(screen, (120, 120, 120), (cam_x, cam_y, grid_w * current_cell_size, grid_h * current_cell_size), 5)
@@ -397,16 +409,16 @@ def main():
             
             load_btn_color = menu_accent if load_hovered else (dying_color)
             save_btn_color = menu_accent if save_hovered else dying_color
-            wrap_btn_colour = menu_accent if wrap_hovered else dying_color
-            color_btn_colour = menu_accent if color_hovered else dying_color
+            wrap_btn_color = menu_accent if wrap_hovered else dying_color
+            color_btn_color = menu_accent if color_hovered else dying_color
 
             pygame.draw.rect(screen, load_btn_color, load_btn_rect, width =1)
             pygame.draw.rect(screen, save_btn_color, save_btn_rect, width =1)
            
             load_surf = desc_font.render("Load Board", False, load_btn_color)
             save_surf = desc_font.render("Save Board", False, save_btn_color)
-            wrap_surf = desc_font.render(f"Wrap: {'On' if wrap_borders else 'Off'}", False, wrap_btn_colour)
-            color_surf = desc_font.render(themes[theme_index][0], False, color_btn_colour)
+            wrap_surf = desc_font.render(f"Wrap: {'On' if wrap_borders else 'Off'}", False, wrap_btn_color)
+            color_surf = desc_font.render(themes[theme_index][0], False, color_btn_color)
             template_header = desc_font.render("Templates", False, alive_color)
             
             screen.blit(color_surf, color_surf.get_rect(center=color_btn_rect.topleft).move(70, 20))
