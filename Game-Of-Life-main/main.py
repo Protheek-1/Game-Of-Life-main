@@ -15,15 +15,22 @@ alive_color = (255, 255, 255)
 dying_color = alive_color - np.array([55, 55, 55]) 
 cell_size = 1280/view_w
 
-def update_board(board):
+def update_board(board, wrap=True):
     alive_grid = (board == 1).astype(int) 
-    neighbours = (np.roll(alive_grid, 1, axis=0) # rolls inwards from all directions and adds to fin total #no neighbours
-                + np.roll(alive_grid, -1, axis=0)
-                + np.roll(alive_grid, 1, axis=1) 
-                + np.roll(alive_grid, -1, axis=1)
-                + np.roll(np.roll(alive_grid, 1, axis=0), 1, axis=1) + np.roll(np.roll(alive_grid, -1, axis=0), 1, axis=1)
-                + np.roll(np.roll(alive_grid, 1, axis=0), -1, axis=1) + np.roll(np.roll(alive_grid, -1, axis=0), -1, axis=1)
-                )
+    if wrap:
+        neighbours = (np.roll(alive_grid, 1, axis=0) # rolls inwards from all directions and adds to fin total #no neighbours
+                    + np.roll(alive_grid, -1, axis=0)
+                    + np.roll(alive_grid, 1, axis=1) 
+                    + np.roll(alive_grid, -1, axis=1)
+                    + np.roll(np.roll(alive_grid, 1, axis=0), 1, axis=1) + np.roll(np.roll(alive_grid, -1, axis=0), 1, axis=1)
+                    + np.roll(np.roll(alive_grid, 1, axis=0), -1, axis=1) + np.roll(np.roll(alive_grid, -1, axis=0), -1, axis=1)
+                    )
+    else:
+        p = np.pad(alive_grid, 1)
+        neighbours = (
+            p[:-2, :-2] + p[:-2, 1:-1] + p[:-2, 2:] + p[1:-1, :-2] + p[1:-1, 2:] + p[2:, :-2] + p[2:, 1:-1] + p[2:, 2:]
+        )
+
     birth = (neighbours == 3) & (alive_grid == 0) # actual rules of conways gol
     survive = (alive_grid == 1) & ((neighbours == 2) | (neighbours == 3))
     alive = birth | survive
@@ -139,6 +146,7 @@ def main():
     sim_delay = 12
     menu_open = False
     just_stamped = False
+    wrap_borders = True
 
     while running:
         for event in pygame.event.get():
@@ -175,7 +183,7 @@ def main():
                     menu_open = False
 
                 elif (event.key == pygame.K_n  or event.key == pygame.K_RIGHT) and paused and not menu_open:
-                    board = update_board(board)
+                    board = update_board(board, wrap_borders)
                 elif event.key == pygame.K_s and not menu_open:
                     board = np.random.choice([0, 1], size=(grid_w, grid_h), p=[0.8, 0.2])
                 elif event.key == pygame.K_p:
@@ -242,7 +250,9 @@ def main():
                         menu_open = False
                     paused = True
                     active_stamp = None
-                    
+
+                elif menu_open and wrap_btn_rect.collidepoint(event.pos):
+                    wrap_borders = not wrap_borders
                     
 
         left_click, middle_click, right_click = pygame.mouse.get_pressed() # cam and click controls
@@ -306,7 +316,7 @@ def main():
         if not paused:
             sim_timer += 1
             if sim_timer >= sim_delay:
-                board = update_board(board)
+                board = update_board(board, wrap_borders)
                 sim_timer = 0
             pygame.draw.polygon(screen, (dying_color), [(20, 20), (20, 38), (36, 29)])
         else:  
@@ -315,12 +325,14 @@ def main():
 
         speed_text = hud_font.render(f"{SPEED_LEVELS[speed_index]:.2g}x", False, dying_color) # text for current speed
         screen.blit(speed_text, (16, 50))
-       
-        pygame.draw.rect(screen, (100, 100, 100), (cam_x, cam_y, grid_w * current_cell_size, grid_h * current_cell_size), 1)
+
+        if not wrap_borders:
+            pygame.draw.rect(screen, (120, 120, 120), (cam_x, cam_y, grid_w * current_cell_size, grid_h * current_cell_size), 5)
 
         bar = pygame.Rect(1240, 19, 24, 5)
         pygame.draw.rect(screen, (dying_color if not menu_hitbox.collidepoint(pygame.mouse.get_pos()) else (255,255,255)), bar) # menu
         pygame.draw.rect(screen, (dying_color if not menu_hitbox.collidepoint(pygame.mouse.get_pos()) else (255,255,255)), bar.move(0, 12))
+
 
         if menu_open:
             paused = True
@@ -342,18 +354,22 @@ def main():
 
             load_hovered = load_btn_rect.collidepoint(pygame.mouse.get_pos())
             save_hovered = save_btn_rect.collidepoint(pygame.mouse.get_pos())
+            wrap_hovered = wrap_btn_rect.collidepoint(pygame.mouse.get_pos())
             
             load_btn_color = alive_color if load_hovered else (dying_color)
             save_btn_color = alive_color if save_hovered else dying_color
-           
+            wrap_btn_colour = alive_color if wrap_hovered else dying_color
+
             pygame.draw.rect(screen, load_btn_color, load_btn_rect, width =1)
             pygame.draw.rect(screen, save_btn_color, save_btn_rect, width =1)
            
             load_surf = desc_font.render("Load Board", False, load_btn_color)
             save_surf = desc_font.render("Save Board", False, save_btn_color)
+            wrap_surf = desc_font.render(f"Wrap: {'On' if wrap_borders else 'Off'}", False, wrap_btn_colour)
             
             screen.blit(load_surf, load_surf.get_rect(center=load_btn_rect.center).move(0, 5))
             screen.blit(save_surf, save_surf.get_rect(center=save_btn_rect.center).move(0, 5))
+            screen.blit(wrap_surf, wrap_surf.get_rect(center=wrap_btn_rect.topleft).move(70, 20))
 
         if active_stamp is not None and not menu_open:
             mx, my = pygame.mouse.get_pos()
