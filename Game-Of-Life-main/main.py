@@ -217,11 +217,15 @@ def main():
         screen.blit(scaled_surf, (left_px, top_px))
 
         if current_cell_size >= 6:
+            scaled_w = right_px - left_px
+            scaled_h = bottom_px - top_px
+            vis_w, vis_h = visible_board.shape
+
             for gx in range(start_gx, end_gx + 1):
-                x = round(gx * current_cell_size + cam_x)
+                x = left_px + round((gx-start_gx) * (scaled_w / vis_w))
                 pygame.draw.line(screen, grid_colour, (x, 0), (x, 720))
             for gy in range(start_gy, end_gy + 1):
-                y = round(gy * current_cell_size + cam_y)
+                y = top_px + round((gy-start_gy) * (scaled_h / vis_h))
                 pygame.draw.line(screen, grid_colour, (0, y), (1280, y))
 
         if (left_click or right_click) and not menu_open and not menu_hitbox.collidepoint(pygame.mouse.get_pos()) and active_stamp is None and not just_stamped: # mouse click detection and where it happens
