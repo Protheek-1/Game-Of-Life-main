@@ -2,7 +2,8 @@ import numpy as np
 import pygame
 import time # not needed but maybe at some point
 import os
-
+import tkinter as tk
+from tkinter import filedialog
 #vars
 view_w = 64
 view_h = 36
@@ -54,7 +55,25 @@ def load_stamp(filename):
     min_x, min_y = coords.min(axis=0)
     max_x, max_y = coords.max(axis=0)
     return (raw[min_x : max_x + 1, min_y : max_y + 1] == 1).astype(int)
-    
+
+def open_file_dialog():
+    root = tk.Tk()
+    root.withdraw()
+    root.attributes("-topmost", True)
+    file_path = filedialog.askopenfilename(
+        initialdir="boards",
+        title = "Load Game Of Life Board",
+        filetypes=[("Numpy Board Files", "*.npy")],
+    )
+    root.destroy()
+    return file_path
+
+def get_next_save_path(folder="boards", prefix="board_"):
+    os.makedirs(folder, exist_ok=True)
+    index =1
+    while os.path.exists(os.path.join(folder, f"{prefix}{index}.npy")):
+        index+=1
+    return os.path.join(folder, f"{prefix}{index}.npy") 
 def main():
     pygame.init() # setup pygame and some vars
     screen = pygame.display.set_mode((1280, 720)) 
@@ -87,12 +106,14 @@ def main():
     colour_palette = np.array([bg_colour, alive_colour, dying_colour], dtype=np.uint8)
     SPEED_LEVELS = [0.25, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0]
     speed_index = 2
+    load_btn_rect = pygame.Rect(775, 170, 380, 46)
 
-    stamps = { pygame.K_1: load_stamp("glider_gun.npy"), pygame.K_2: load_stamp("pulsar.npy"), pygame.K_3: load_stamp("smile.npy"), pygame.K_4: load_stamp("title.npy"), pygame.K_5: load_stamp("space_filler.npy")}
+
+    stamps = { pygame.K_1: load_stamp("boards/glider_gun.npy"), pygame.K_2: load_stamp("boards/pulsar.npy"), pygame.K_3: load_stamp("boards/smile.npy"), pygame.K_4: load_stamp("boards/title.npy"), pygame.K_5: load_stamp("boards/space_filler.npy")}
     active_stamp = None
 
-    if os.path.exists("title.npy"):
-        title_data = np.roll(np.load("title.npy"), -1, axis=1)
+    if os.path.exists("boards/title.npy"):
+        title_data = np.roll(np.load("boards/title.npy"), -1, axis=1)
         board[view_w : view_w * 2, view_h : view_h * 2] = title_data
 
     paused = True # more vars
@@ -125,8 +146,8 @@ def main():
                     menu_open = False
                 elif event.key == pygame.K_t:
                     board.fill(0)
-                    if os.path.exists("title.npy"):
-                            title_data = np.roll(np.load("title.npy"), -1, axis=1)
+                    if os.path.exists("boards/title.npy"):
+                            title_data = np.roll(np.load("boards/title.npy"), -1, axis=1)
                             board[view_w : view_w * 2, view_h : view_h * 2] = title_data
                     paused = True
                     cam_x = -view_w * cell_size
@@ -143,7 +164,8 @@ def main():
                 elif event.key == pygame.K_s and not menu_open:
                     board = np.random.choice([0, 1], size=(grid_w, grid_h), p=[0.8, 0.2])
                 elif event.key == pygame.K_p:
-                    np.save("board.npy", board)
+                    save_path = get_next_save_path()
+                    np.save(save_path, board)
                 elif event.key == pygame.K_DOWN:
                     speed_index = max(0, speed_index - 1)
                     sim_delay = max(1, round(12 / SPEED_LEVELS[speed_index]))
@@ -189,13 +211,14 @@ def main():
                     active_stamp = None
                     just_stamped = True
                 elif menu_open and load_btn_rect.collidepoint(event.pos):
-                    if os.path.exists("board.npy"):
-                        loaded = np.load("board.npy")
+                    path = open_file_dialog()
+                    if path:
+                        loaded = np.load(path)
                         loaded.shape == board.shape
                         board = loaded
-                        paused = True
-                        active_stamp = None
-                        menu_open = False
+                    paused = True
+                    active_stamp = None
+                    menu_open = False
                     
 
         left_click, middle_click, right_click = pygame.mouse.get_pressed() # cam and click controls
@@ -293,10 +316,8 @@ def main():
                 screen.blit(key_surf, (580 - key_surf.get_width(), y))
                 screen.blit(action_surf, (100, y))
 
-            load_btn_rect = pygame.Rect(775, 170, 380, 46)
-            has_save = os.path.exists("board.npy")
-            load_hovered = load_btn_rect.collidepoint(pygame.mouse.get_pos()) and has_save
-            btn_colour = alive_colour if load_hovered else (dying_colour if has_save else(90, 90, 90))
+            load_hovered = load_btn_rect.collidepoint(pygame.mouse.get_pos())
+            btn_colour = alive_colour if load_hovered else (dying_colour)
             pygame.draw.rect(screen, btn_colour, load_btn_rect, width =1)
             load_surf = desc_font.render("Load Board", False, btn_colour)
             screen.blit(load_surf, load_surf.get_rect(center=load_btn_rect.center).move(0, 5))
