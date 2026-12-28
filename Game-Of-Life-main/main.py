@@ -170,6 +170,8 @@ def main():
     just_stamped = False
     wrap_borders = True
     generation = 0
+    toast_text = ""
+    toast_timer = 0
 
     while running:
         for event in pygame.event.get():
@@ -222,6 +224,8 @@ def main():
                 elif event.key == pygame.K_p: # quick save
                     save_path = get_next_save_path()
                     np.save(save_path, board)
+                    toast_text = f"Saved {os.path.basename(save_path)}"
+                    toast_timer = 240
                 
                 elif event.key == pygame.K_DOWN: # speed down
                     speed_index = max(0, speed_index - 1)
@@ -299,6 +303,8 @@ def main():
                     if path:
                         np.save(path, board)
                         menu_open = False
+                    toast_text = f"Saved {os.path.basename(save_path)}"
+                    toast_timer = 240
                     paused = True
                     active_stamp = None
 
@@ -392,6 +398,11 @@ def main():
         alive_count = int(np.count_nonzero(board == 1))
         stats_text = hud_font.render(f"Gen: {generation} \nCells: {alive_count}", False, dying_color) # text for stats
         screen.blit(stats_text, (12, 80))
+
+        if toast_timer > 0:
+            toast_timer -= 1
+            toast_surf = hud_font.render(toast_text, False, alive_color)
+            screen.blit(toast_surf, (12, 144))
 
         if not wrap_borders:
             pygame.draw.rect(screen, (120, 120, 120), (cam_x, cam_y, grid_w * current_cell_size, grid_h * current_cell_size), 5)
