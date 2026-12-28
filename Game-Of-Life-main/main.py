@@ -27,7 +27,7 @@ def update_board(board, wrap=True):
                     + np.roll(np.roll(alive_grid, 1, axis=0), -1, axis=1) + np.roll(np.roll(alive_grid, -1, axis=0), -1, axis=1)
                     )
     else:
-        p = np.pad(alive_grid, 1)
+        p = np.pad(alive_grid, 1) # stop the wrap around hard border
         neighbours = (
             p[:-2, :-2] + p[:-2, 1:-1] + p[:-2, 2:] + p[1:-1, :-2] + p[1:-1, 2:] + p[2:, :-2] + p[2:, 1:-1] + p[2:, 2:]
         )
@@ -119,7 +119,7 @@ def main():
         ("U-Arrow", "Speed Up"),
         ("D-Arrow", "Slow Down"),
         ("S", "Random Board"),
-        ("P", "Save Board"),
+        ("P", "Quick Save Board"),
         ("Mouse Wheel", "Zoom In / Out"),
         ("L-Click", "Draw Cells"),
         ("R-Click", "Erase Cells"),
@@ -173,7 +173,7 @@ def main():
     toast_text = ""
     toast_timer = 0
 
-    while running:
+    while running: # main game loop
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
@@ -240,7 +240,7 @@ def main():
                 if event.key in stamps:
                     active_stamp = stamps[event.key].copy()
                 
-                elif event.key == pygame.K_ESCAPE:
+                elif event.key == pygame.K_ESCAPE: # general close
                     active_stamp = None
                     menu_open = False
 
@@ -340,7 +340,7 @@ def main():
         end_gx = min(grid_w, int((-cam_x + 1280) // current_cell_size) + 2)
         end_gy = min(grid_h, int((-cam_y + 720) // current_cell_size) + 2)
 
-        left_px = round(start_gx * current_cell_size + cam_x)
+        left_px = round(start_gx * current_cell_size + cam_x) # helps lines stay alligned to cells
         top_px = round(start_gy * current_cell_size + cam_y)
         right_px = round(end_gx * current_cell_size + cam_x)
         bottom_px = round(end_gy * current_cell_size + cam_y)
@@ -365,7 +365,7 @@ def main():
                 pygame.draw.line(screen, grid_color, (0, y), (1280, y))
 
         if (left_click or right_click) and not menu_open and not menu_hitbox.collidepoint(pygame.mouse.get_pos()) and active_stamp is None and not just_stamped: # mouse click detection and where it happens
-            mx, my = pygame.mouse.get_pos()
+            mx, my = pygame.mouse.get_pos() # pos
             gx = int((mx - cam_x) // current_cell_size)
             gy = int((my - cam_y) // current_cell_size)
             if 0 <= gx < grid_w and 0 <= gy < grid_h:
@@ -378,7 +378,7 @@ def main():
             mx, my = pygame.mouse.get_pos()
             screen.blit(erase_icon, (mx-12, my-16))
 
-        if not paused:
+        if not paused: # main next gen loop
             sim_timer += 1
             if sim_timer >= sim_delay:
                 history.append(board.copy())
@@ -392,6 +392,7 @@ def main():
             pygame.draw.rect(screen, (dying_color), (20, 20, 5, 18)) # pause and unpaused symbols
             pygame.draw.rect(screen, (dying_color), (30, 20, 5, 18))
 
+        #hud
         speed_text = hud_font.render(f"{SPEED_LEVELS[speed_index]:.2g}x", False, dying_color) # text for current speed
         screen.blit(speed_text, (16, 50))
 
@@ -399,13 +400,13 @@ def main():
         stats_text = hud_font.render(f"Gen: {generation} \nCells: {alive_count}", False, dying_color) # text for stats
         screen.blit(stats_text, (12, 80))
 
-        if toast_timer > 0:
+        if toast_timer > 0: # popup message for quick save
             toast_timer -= 1
             toast_surf = hud_font.render(toast_text, False, alive_color)
             screen.blit(toast_surf, (12, 144))
 
-        if not wrap_borders:
-            pygame.draw.rect(screen, (120, 120, 120), (cam_x, cam_y, grid_w * current_cell_size, grid_h * current_cell_size), 5)
+        if not wrap_borders: #only when no wrapping
+            pygame.draw.rect(screen, grid_color, (cam_x, cam_y, grid_w * current_cell_size, grid_h * current_cell_size), 5)
 
         bar = pygame.Rect(1240, 19, 24, 5)
         pygame.draw.rect(screen, (dying_color if not menu_hitbox.collidepoint(pygame.mouse.get_pos()) else alive_color), bar) # menu
@@ -415,7 +416,7 @@ def main():
         if menu_open: # making everything in menu
             paused = True
             is_light = (theme_index == 3)
-            overlay_rgba = (244, 236, 224, 235) if is_light else (20, 20, 20, 240)
+            overlay_rgba = (244, 236, 224, 235) if is_light else (20, 20, 20, 240) # so that it changes with lightmode mocha theme
             menu_accent = (62, 39, 25) if is_light else (255, 255, 255)
             pygame.draw.rect(menu_bg_surf, overlay_rgba, (0,0,1280,720))
             screen.blit(menu_bg_surf, (0,0))
@@ -425,16 +426,16 @@ def main():
             screen.blit(title_surf, (640 - title_surf.get_width() // 2, 45))
             pygame.draw.line(screen, menu_accent, (640, 160), (640, 670), 1)
             start_y = 160
-            row_spacing = 36
+            row_spacing = 38
             
-            for index, (key_label, action_label) in enumerate(controls):
+            for index, (key_label, action_label) in enumerate(controls): # for controls rendering
                 y = start_y + index * row_spacing
                 key_surf = desc_font.render(key_label, False, alive_color)
                 action_surf = desc_font.render(action_label, False, dying_color)
                 screen.blit(key_surf, (580 - key_surf.get_width(), y))
                 screen.blit(action_surf, (100, y))
 
-            load_hovered = load_btn_rect.collidepoint(pygame.mouse.get_pos())
+            load_hovered = load_btn_rect.collidepoint(pygame.mouse.get_pos()) # buttons on right
             save_hovered = save_btn_rect.collidepoint(pygame.mouse.get_pos())
             wrap_hovered = wrap_btn_rect.collidepoint(pygame.mouse.get_pos())
             color_hovered = color_btn_rect.collidepoint(pygame.mouse.get_pos())
@@ -459,20 +460,20 @@ def main():
             screen.blit(wrap_surf, wrap_surf.get_rect(center=wrap_btn_rect.topleft).move(70, 20))
             screen.blit(template_header, (770, 430))
 
-            for index, (key_label, name_label) in enumerate(templates_list):
+            for index, (key_label, name_label) in enumerate(templates_list): # for template keys
                 y = 480 + index * 34
                 key_surf = desc_font.render(key_label, False, alive_color)
                 name_surf = desc_font.render(name_label, False, dying_color)
                 screen.blit(key_surf, (795 - key_surf.get_width(), y))
                 screen.blit(name_surf, (825, y))
 
-        if active_stamp is not None and not menu_open:
+        if active_stamp is not None and not menu_open: # stamp hover overlay
             mx, my = pygame.mouse.get_pos()
             w, h = active_stamp.shape
             gx = int((mx - cam_x) // current_cell_size) - w //2
             gy = int((my - cam_y) // current_cell_size) - h //2
 
-            for sx, sy in np.argwhere(active_stamp == 1):
+            for sx, sy in np.argwhere(active_stamp == 1): # wrap around
                 tx, ty = gx + sx, gy + sy
                 if wrap_borders:
                     tx %= grid_w
