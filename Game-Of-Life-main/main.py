@@ -4,6 +4,7 @@ import time # not needed but maybe at some point
 import os
 import tkinter as tk
 from tkinter import filedialog
+import sys
 
 #vars
 view_w = 64
@@ -15,6 +16,10 @@ grid_color = (60, 60, 60)
 alive_color = (255, 255, 255)
 dying_color = alive_color - np.array([55, 55, 55]) 
 cell_size = 1280/view_w
+
+def resource_path(relative_path): # for exe
+    base_path = getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(base_path, relative_path)
 
 def update_board(board, wrap=True):
     alive_grid = (board == 1).astype(int) 
@@ -65,6 +70,7 @@ def load_stamp(filename): # loads stamp npy from file
     return (raw[min_x : max_x + 1, min_y : max_y + 1] == 1).astype(int)
 
 def open_file_dialog(): # opens window to load boards
+    os.makedirs("boards", exist_ok=True)
     root = tk.Tk()
     root.withdraw()
     root.attributes("-topmost", True)
@@ -77,6 +83,7 @@ def open_file_dialog(): # opens window to load boards
     return file_path
 
 def save_file_dialog(): # opens window to save boards
+    os.makedirs("boards", exist_ok=True)
     root = tk.Tk()
     root.withdraw()
     root.attributes("-topmost", True)
@@ -104,11 +111,11 @@ def main():
     clock = pygame.time.Clock()
     menu_hitbox = pygame.Rect(1236, 15, 32, 25)
     menu_bg_surf = pygame.Surface((1280, 720), pygame.SRCALPHA)
-    erase_icon = pygame.transform.invert(pygame.transform.scale_by(pygame.image.load("eraser.png").convert_alpha(), 0.05))
+    erase_icon = pygame.transform.invert(pygame.transform.scale_by(pygame.image.load(resource_path("eraser.png")).convert_alpha(), 0.05))
     board = np.zeros((grid_w, grid_h), dtype=int)
-    title_font = pygame.font.Font("Pixel.ttf", 84)
-    desc_font = pygame.font.Font("Pixel.ttf", 24)
-    hud_font = pygame.font.Font("Pixel.ttf", 24)
+    title_font = pygame.font.Font(resource_path("Pixel.ttf"), 84)
+    desc_font = pygame.font.Font(resource_path("Pixel.ttf"), 24)
+    hud_font = pygame.font.Font(resource_path("Pixel.ttf"), 24)
 
     history = []
 
@@ -153,11 +160,11 @@ def main():
     wrap_btn_rect = pygame.Rect(780, 350, 180, 46)
     color_btn_rect = pygame.Rect(1024, 350, 180, 46)
 
-    stamps = { pygame.K_1: load_stamp("boards/glider_gun.npy"), pygame.K_2: load_stamp("boards/pulsar.npy"), pygame.K_3: load_stamp("boards/smile.npy"), pygame.K_4: load_stamp("boards/title.npy"), pygame.K_5: load_stamp("boards/space_filler.npy")}
+    stamps = { pygame.K_1: load_stamp(resource_path("boards/glider_gun.npy")), pygame.K_2: load_stamp(resource_path("boards/pulsar.npy")), pygame.K_3: load_stamp(resource_path("boards/smile.npy")), pygame.K_4: load_stamp(resource_path("boards/title.npy")), pygame.K_5: load_stamp(resource_path("boards/space_filler.npy"))}
     active_stamp = None
 
-    if os.path.exists("boards/title.npy"): # title screen
-        title_data = np.roll(np.load("boards/title.npy"), -1, axis=1)
+    if os.path.exists(resource_path("boards/title.npy")): # title screen
+        title_data = np.roll(np.load(resource_path("boards/title.npy")), -1, axis=1)
         board[view_w : view_w * 2, view_h : view_h * 2] = title_data
 
     paused = True # more vars
@@ -196,8 +203,8 @@ def main():
 
                 elif event.key == pygame.K_t: # return to title
                     board.fill(0)
-                    if os.path.exists("boards/title.npy"):
-                            title_data = np.roll(np.load("boards/title.npy"), -1, axis=1)
+                    if os.path.exists(resource_path("boards/title.npy")):
+                            title_data = np.roll(np.load(resource_path("boards/title.npy")), -1, axis=1)
                             board[view_w : view_w * 2, view_h : view_h * 2] = title_data
                     paused = True
                     cam_x = -view_w * cell_size
@@ -303,8 +310,8 @@ def main():
                     if path:
                         np.save(path, board)
                         menu_open = False
-                    toast_text = f"Saved {os.path.basename(save_path)}"
-                    toast_timer = 240
+                        toast_text = f"Saved {os.path.basename(path)}"
+                        toast_timer = 240
                     paused = True
                     active_stamp = None
 
